@@ -159,6 +159,7 @@ describe('demo pages', () => {
     ['state-machine-list', 'demo:state-machine-list'],
     ['replay-methods', 'demo:replay-methods'],
     ['temporal-stream-replay', 'demo:temporal-stream-replay'],
+    ['counter', 'demo:counter'],
     ['state-machine', 'demo:state-machine'],
     ['state-machine-text', 'demo:state-machine-text'],
     ['login-form', 'demo:login-form'],
@@ -172,6 +173,20 @@ describe('demo pages', () => {
     ['view-transitions', 'viewTransitions:'],
     ['view-transitions/aurora', 'viewTransitions::photoId'],
     ['slow-page', 'slowPage:'],
+    ['effect-ui', 'effectUi:'],
+    ['effect-ui/counter', 'effectUi:counter'],
+    ['effect-ui/counters', 'effectUi:counters'],
+    ['effect-ui/composition', 'effectUi:composition'],
+    ['effect-ui/posts', 'effectUi:posts'],
+    ['effect-ui/cart', 'effectUi:cart'],
+    ['effect-ui/uploads', 'effectUi:uploads'],
+    ['effect-ui/file-preview', 'effectUi:file-preview'],
+    ['effect-ui/snake', 'effectUi:snake'],
+    ['effect-ui/canvas-art', 'effectUi:canvas-art'],
+    ['effect-ui/auth', 'effectUi:auth'],
+    ['effect-ui/auth/login', 'effectUi:auth/login'],
+    ['effect-ui/people', 'effectUi:people'],
+    ['effect-ui/people/2', 'effectUi:people/:personId'],
   ])('opens /%s', async (url, route) => {
     expect((await open(url, route)).activated).toContain(route);
   });
@@ -352,6 +367,73 @@ describe('demo pages', () => {
     form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     CraftTestBed.tick();
     await showsText(element, 'Login form submitted.');
+  });
+
+  it('keeps guests on sign-in after refusal and reacts to sign-in and sign-out', async () => {
+    const { element } = await open(
+      'effect-ui/auth/settings',
+      'effectUi:auth/login',
+    );
+    await type(element, 'auth-email', 'ada@example.com');
+    await type(element, 'auth-password', 'incorrect');
+    await click(element, 'auth-submit');
+    await showsText(element, 'Invalid credentials');
+
+    await type(element, 'auth-password', 'password');
+    await click(element, 'auth-submit');
+    await showsText(element, 'Signed in as ada@example.com');
+    await click(element, 'go-settings');
+    await showsText(element, 'ada <ada@example.com>');
+    await click(element, 'sign-out');
+    await showsText(element, 'A public page.');
+  }, 15_000);
+
+  it('resets the counter after a delay and toggles auto-count', async () => {
+    const { element } = await open('counter', 'demo:counter');
+    const value = () =>
+      element.querySelector('[data-testid="counter-value"]')?.textContent;
+    await click(element, 'counter-add');
+    await vi.waitFor(() => expect(value()).toBe('1'));
+    await click(element, 'counter-reset');
+    await showsText(element, 'Resetting…');
+    await vi.waitFor(() => expect(value()).toBe('0'), { timeout: 5_000 });
+    await click(element, 'counter-auto-count');
+    await showsText(element, 'Stop');
+    await click(element, 'counter-auto-count');
+    await showsText(element, 'Auto-count');
+  });
+
+  it('resets the Effect UI counter once the delay ends', async () => {
+    const { element } = await open('effect-ui/counter', 'effectUi:counter');
+    const value = () => element.querySelector('[role="status"]')?.textContent;
+    await click(element, 'increment');
+    await vi.waitFor(() => expect(value()).toBe('1'));
+    await click(element, 'reset-after-delay');
+    await vi.waitFor(() => expect(value()).toBe('0'), { timeout: 5_000 });
+  });
+
+  it('previews the text file the user chose', async () => {
+    const { element } = await open(
+      'effect-ui/file-preview',
+      'effectUi:file-preview',
+    );
+    const input = await vi.waitFor(() => {
+      const found = element.querySelector<HTMLInputElement>(
+        '[data-craft-name="choose-file"]',
+      );
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const content = 'first line\nsecond line';
+    const file = new File([content], 'notes.txt', { type: 'text/plain' });
+    // jsdom's File cannot read itself back.
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) });
+    Object.defineProperty(input, 'files', {
+      value: { length: 1, item: () => file, 0: file },
+    });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    CraftTestBed.tick();
+    await showsText(element, 'notes.txt: 2 lines');
   });
 
   it('issues an invoice behind the pending boundary', async () => {
