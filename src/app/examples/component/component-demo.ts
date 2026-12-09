@@ -1,6 +1,7 @@
 import {
   button,
   craftComponent,
+  withProviders,
   deferNode,
   div,
   forNode,
@@ -11,18 +12,11 @@ import {
   type Output,
   heading,
 } from '@craft-ts/component';
-import {
-  craftService,
-  isGenerator,
-  state,
-} from '@craft-ts/core';
+import { craftService, isGenerator, state, craftMethod } from '@craft-ts/core';
 import { componentUi } from './component-demos.style';
 import { buttonUi } from '@craft-ts/ui/style';
 
-function* emitRemove(
-  handler: (user: DemoUser) => unknown,
-  user: DemoUser,
-) {
+function* emitRemove(handler: (user: DemoUser) => unknown, user: DemoUser) {
   const result = handler(user);
   if (isGenerator(result)) yield* result;
 }
@@ -34,7 +28,6 @@ interface DemoUser {
 
 const userCard = craftComponent(
   'userCard',
-  {},
   (inputs: {
     readonly user: Input<DemoUser>;
     readonly onRemove: Output<(user: DemoUser) => void>;
@@ -54,7 +47,8 @@ const userCard = craftComponent(
           'removeUser',
           {
             type: 'button',
-            class: buttonUi.root, 'data-variant': 'secondary',
+            class: buttonUi.root,
+            'data-variant': 'secondary',
             *click() {
               yield* emitRemove(inputs.onRemove, yield* inputs.user());
             },
@@ -77,74 +71,71 @@ export const { ComponentDemoView, provideComponentDemoView } = craftService(
         { id: 1, name: 'Ada Lovelace' },
         { id: 2, name: 'Grace Hopper' },
       ] satisfies DemoUser[],
-      ({ update }) => ({
-        addUser: () =>
+      function* ({ update }) {
+        yield* craftMethod('addUser', () =>
           update((current) => {
             const id = Math.max(0, ...current.map((user) => user.id)) + 1;
             return [...current, { id, name: `User ${id}` }];
           }),
-        remove: (removed: DemoUser) =>
+        );
+        yield* craftMethod('remove', (removed: DemoUser) =>
           update((current) => current.filter((user) => user.id !== removed.id)),
-      }),
+        );
+      },
     );
   },
 );
 
-export const componentDemo = craftComponent(
-  'componentDemo',
-  {
-    providers: [provideComponentDemoView()],
-  },
-  () =>
-    section({ class: componentUi.page }, [
-      heading('Functional SFC components'),
-      p(
-        'Runtime rendering, inline signals, keyed list, and a selectorless child.',
-      ),
-      button(
-        'addUser',
+export const componentDemo = craftComponent('componentDemo', () =>
+  section({ class: componentUi.page }, [
+    heading('Functional SFC components'),
+    p(
+      'Runtime rendering, inline signals, keyed list, and a selectorless child.',
+    ),
+    button(
+      'addUser',
+      {
+        type: 'button',
+        class: buttonUi.root,
+        'data-variant': 'primary',
+        click: ComponentDemoView.users.addUser,
+        'data-testid': 'add-user',
+      },
+      'Add a user',
+    ),
+    div(
+      { class: componentUi.list },
+      forNode(
+        ComponentDemoView.users,
         {
-          type: 'button',
-          class: buttonUi.root,
-          'data-variant': 'primary',
-          click: ComponentDemoView.users.addUser,
-          'data-testid': 'add-user',
+          track: (user) => user.id,
+          empty: () => p({ class: componentUi.error }, 'No users'),
         },
-        'Add a user',
+        (user) =>
+          userCard({
+            user,
+            onRemove: ComponentDemoView.users.remove,
+          }),
       ),
-      div(
-        { class: componentUi.list },
-        forNode(
-          ComponentDemoView.users,
-          {
-            track: (user) => user.id,
-            empty: () => p({ class: componentUi.error }, 'No users'),
-          },
-          (user) =>
-            userCard({
-              user,
-              onRemove: ComponentDemoView.users.remove,
-            }),
-        ),
-      ),
-      deferNode(({ withRetry }) => withRetry(import('./lazy-message'))).pick(
-        'lazyMessage',
-        {
-          trigger: 'interaction',
-          placeholder: () =>
-            button(
-              'loadDeferred',
-              {
-                type: 'button',
-                class: buttonUi.root,
-                'data-variant': 'primary',
-                'data-testid': 'load-deferred',
-              },
-              'Load the deferred component',
-            ),
-          loading: () => p('Loading…'),
-          error: () => p({ class: componentUi.error }, 'The load failed.'),
-        },
-      ),
-    ]),
-);
+    ),
+    deferNode(({ withRetry }) => withRetry(import('./lazy-message'))).pick(
+      'lazyMessage',
+      {
+        trigger: 'interaction',
+        placeholder: () =>
+          button(
+            'loadDeferred',
+            {
+              type: 'button',
+              class: buttonUi.root,
+              'data-variant': 'primary',
+              'data-testid': 'load-deferred',
+            },
+            'Load the deferred component',
+          ),
+        loading: () => p('Loading…'),
+        error: () => p({ class: componentUi.error }, 'The load failed.'),
+      },
+    ),
+  ]),
+).pipe(withProviders([provideComponentDemoView()]));

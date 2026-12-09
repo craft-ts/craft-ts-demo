@@ -12,6 +12,7 @@
  */
 import {
   craftComponent,
+  withProviders,
   div,
   forNode,
   heading,
@@ -63,68 +64,61 @@ export const { EffectSnakeView, provideEffectSnakeView } = craftService(
       insertStatePipe(
         insertDeepYieldable(),
         function* ({ update, state: current }) {
-          return {
-            // The keyboard: every key goes through the rules.
-            press: on$(
-              fromEvent<KeyboardEvent>(keyboard, 'keydown').pipe(
-                map((event) => event.key),
-              ),
-              (key) => update((value) => pressKey(value, key, next)),
+          // The keyboard: every key goes through the rules.
+          yield* on$(
+            fromEvent<KeyboardEvent>(keyboard, 'keydown').pipe(
+              map((event) => event.key),
             ),
-            // The clock: a new period, or none, whenever the game changes pace.
-            advance: on$(
-              toStream(current).pipe(
-                map(tickInterval),
-                distinctUntilChanged(),
-                switchMap((period) =>
-                  period > 0 ? interval(period) : never(),
-                ),
-              ),
-              () => update((value) => tick(value, next)),
+            (key) => update((value) => pressKey(value, key, next)),
+          );
+          // The clock: a new period, or none, whenever the game changes pace.
+          yield* on$(
+            toStream(current).pipe(
+              map(tickInterval),
+              distinctUntilChanged(),
+              switchMap((period) => (period > 0 ? interval(period) : never())),
             ),
-            cells: yield* craftComputed('cells', function* () {
-              return boardCells(yield* current());
-            }),
-            statusText: yield* craftComputed('statusText', function* () {
-              return GAME_STATE_TEXT[(yield* current()).status];
-            }),
-          };
+            () => update((value) => tick(value, next)),
+          );
+          yield* craftComputed('cells', function* () {
+            return boardCells(yield* current());
+          });
+          yield* craftComputed('statusText', function* () {
+            return GAME_STATE_TEXT[(yield* current()).status];
+          });
         },
       ),
     );
   },
 );
 
-const EffectSnake = craftComponent(
-  'EffectSnake',
-  { providers: [provideEffectSnakeView()] },
-  () =>
-    section({ class: example.page, 'data-testid': 'effect-snake' }, [
-      heading({ class: example.title }, 'Snake'),
-      p(
-        { class: example.text, 'data-exampleText': 'muted' },
-        'Arrow keys or WASD to move, SPACE to start or pause, R to restart.',
-      ),
-      div({ class: example.row }, [
-        span(['Score: ', EffectSnakeView.game.points]),
-        span(['High score: ', EffectSnakeView.game.highScore]),
-      ]),
-      p({ class: example.text }, EffectSnakeView.game.statusText),
-      div(
-        { class: snake.board, 'data-testid': 'snake-board' },
-        forNode(
-          EffectSnakeView.game.cells,
-          { track: (cell) => cell.index },
-          (cell) =>
-            div({
-              class: snake.cell,
-              'data-snakeCell': function* () {
-                return (yield* cell()).kind;
-              },
-            }),
-        ),
-      ),
+const EffectSnake = craftComponent('EffectSnake', () =>
+  section({ class: example.page, 'data-testid': 'effect-snake' }, [
+    heading({ class: example.title }, 'Snake'),
+    p(
+      { class: example.text, 'data-exampleText': 'muted' },
+      'Arrow keys or WASD to move, SPACE to start or pause, R to restart.',
+    ),
+    div({ class: example.row }, [
+      span(['Score: ', EffectSnakeView.game.points]),
+      span(['High score: ', EffectSnakeView.game.highScore]),
     ]),
-);
+    p({ class: example.text }, EffectSnakeView.game.statusText),
+    div(
+      { class: snake.board, 'data-testid': 'snake-board' },
+      forNode(
+        EffectSnakeView.game.cells,
+        { track: (cell) => cell.index },
+        (cell) =>
+          div({
+            class: snake.cell,
+            'data-snakeCell': function* () {
+              return (yield* cell()).kind;
+            },
+          }),
+      ),
+    ),
+  ]),
+).pipe(withProviders([provideEffectSnakeView()]));
 
 export default EffectSnake;

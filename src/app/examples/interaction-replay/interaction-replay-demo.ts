@@ -1,6 +1,7 @@
 import {
   button,
   craftComponent,
+  withProviders,
   div,
   ifNode,
   input,
@@ -13,42 +14,45 @@ import {
   strong,
   heading,
 } from '@craft-ts/component';
-import { craftComputed, craftService, state } from '@craft-ts/core';
-import { buttonUi } from '@craft-ts/ui/style';
 import {
-  interactionReplayDemo as demo,
-} from './interaction-replay-demo.style';
+  craftComputed,
+  craftService,
+  state,
+  craftMethod,
+} from '@craft-ts/core';
+import { buttonUi } from '@craft-ts/ui/style';
+import { interactionReplayDemo as demo } from './interaction-replay-demo.style';
 
 export const { provideInteractionReplayDemoView, InteractionReplayDemoView } =
   craftService(
     { name: 'interactionReplayDemoView', providedIn: 'toProvide' },
     function* () {
-      yield* state('expanded', false, function* ({ update, state: isExpanded }) {
-        return {
-          toggle: () => update((value) => !value),
-          expandedReplayState: yield* craftComputed('expandedReplayState', function* () {
+      yield* state(
+        'expanded',
+        false,
+        function* ({ update, state: isExpanded }) {
+          yield* craftMethod('toggle', () => update((value) => !value));
+          yield* craftComputed('expandedReplayState', function* () {
             return (yield* isExpanded()) ? 'open' : 'closed';
-          }),
-          expandedButtonText: yield* craftComputed('expandedButtonText', function* () {
+          });
+          yield* craftComputed('expandedButtonText', function* () {
             return (yield* isExpanded())
               ? 'Close the expanded content'
               : 'Open the expanded content';
-          }),
-        };
-      });
+          });
+        },
+      );
       yield* state(
         'animationRunning',
         false,
         function* ({ update, state: isRunning }) {
-          return {
-            toggle: () => update((value) => !value),
-            animationButtonText: yield* craftComputed('animationButtonText', function* () {
-              return (yield* isRunning()) ? 'Stop animation' : 'Start animation';
-            }),
-            replayAnimationState: yield* craftComputed('replayAnimationState', function* () {
-              return (yield* isRunning()) ? 'running' : 'idle';
-            }),
-          };
+          yield* craftMethod('toggle', () => update((value) => !value));
+          yield* craftComputed('animationButtonText', function* () {
+            return (yield* isRunning()) ? 'Stop animation' : 'Start animation';
+          });
+          yield* craftComputed('replayAnimationState', function* () {
+            return (yield* isRunning()) ? 'running' : 'idle';
+          });
         },
       );
     },
@@ -56,7 +60,6 @@ export const { provideInteractionReplayDemoView, InteractionReplayDemoView } =
 
 export const InteractionReplayDemo = craftComponent(
   'InteractionReplayDemo',
-  { providers: [provideInteractionReplayDemoView()] },
   () =>
     section({ class: demo.page }, [
       heading('Interaction state replay'),
@@ -131,7 +134,8 @@ export const InteractionReplayDemo = craftComponent(
         div(
           {
             class: [demo.details, demo.detailsOpen],
-            'data-replayExpanded': InteractionReplayDemoView.expanded.expandedReplayState,
+            'data-replayExpanded':
+              InteractionReplayDemoView.expanded.expandedReplayState,
           },
           [
             button(
@@ -196,7 +200,8 @@ export const InteractionReplayDemo = craftComponent(
           div(
             {
               class: demo.animationBox,
-              'data-replayAnimation': InteractionReplayDemoView.animationRunning.replayAnimationState,
+              'data-replayAnimation':
+                InteractionReplayDemoView.animationRunning.replayAnimationState,
               'data-testid': 'animation-box',
             },
             'Keyframe pulse',
@@ -204,4 +209,4 @@ export const InteractionReplayDemo = craftComponent(
         ]),
       ]),
     ]),
-);
+).pipe(withProviders([provideInteractionReplayDemoView()]));

@@ -2,11 +2,14 @@ import {
   provideCraftGlobalErrorComponent,
   provideCraftRootComponent,
   provideCraftRouteLoadErrorComponent,
-  provideCraftDebugSessionCapture,
-  provideCraftDebugReplayBridge,
   provideCraftLoopGuard,
-  provideSendContextToAi,
 } from '@craft-ts/component';
+import {
+  provideCraftDebugReplayBridge,
+  provideCraftDebugSessionCapture,
+  provideSendContextEventEnricher,
+  provideSendContextToAi,
+} from '@craft-ts/ai';
 import {
   Console,
   CraftCircularDependencyError,
@@ -15,7 +18,6 @@ import {
   isCraftNotSettled,
   provideCorrelationIdTracking,
   provideCraftRouter,
-  provideSendContextEventEnricher,
   provideGlobalPersisterHandlerService,
   provideLocalStoragePersister,
   provideSessionStoragePersister,
@@ -38,6 +40,7 @@ import {
   craftException,
   craftRouteTarget,
 } from '@craft-ts/core';
+import { provideCraftDevToolsHook } from '@craft-ts/core/devtools';
 import { App } from './app';
 import { demoRoutes } from './app.routes';
 import { provideMcpExperimentation } from './function-registry-entry';
@@ -94,6 +97,8 @@ const developmentProviders = import.meta.env.DEV
       }),
       provideSendContextToAi({ recording: false, capture: false }),
       provideMcpExperimentation(),
+      // What the CraftTS browser DevTools extension reads (packages/devtools-extension).
+      provideCraftDevToolsHook(),
     ]
   : [];
 

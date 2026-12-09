@@ -2,6 +2,7 @@ import { eventValue } from '../../../event-value';
 import {
   button,
   craftComponent,
+  withProviders,
   div,
   heading,
   ifNode,
@@ -32,6 +33,7 @@ import {
   withBackNavigation,
   withStateMachineHistory,
   craftExpose,
+  craftMethod,
 } from '@craft-ts/core';
 import { example } from '../../shared/example.style';
 import { editor } from './editor.style';
@@ -54,10 +56,9 @@ const INITIAL_PROFILE: Profile = {
 const { ProfilePermissions } = craftService(
   { name: 'ProfilePermissions', providedIn: 'global' },
   function* () {
-    yield* state('readOnly', false, ({ update }) => ({
-      toggle: () => update((current) => !current),
-    }));
-
+    yield* state('readOnly', false, function* ({ update }) {
+      yield* craftMethod('toggle', () => update((current) => !current));
+    });
   },
 );
 
@@ -74,10 +75,12 @@ export const {
 
       // 1. The machine's context: every primitive its steps and workflows use.
       function* () {
-        const edit$ = yield* source$<void>('edit$');
-        const cancel$ = yield* source$<void>('cancel$');
-        const saveRequest$ = yield* source$<Profile>('saveRequest$');
-        const restore$ = yield* source$<Profile>('restore$');
+        const edit$ = yield* source$('edit$');
+        const cancel$ = yield* source$('cancel$');
+        const saveRequest$ = yield* source$<Profile, 'saveRequest$'>(
+          'saveRequest$',
+        );
+        const restore$ = yield* source$<Profile, 'restore$'>('restore$');
 
         const saveProfile = yield* mutation('saveProfile', {
           method: afterRecomputation(
@@ -106,15 +109,10 @@ export const {
               reload: { onMutationException: true },
             }),
             function* ({ resource }) {
-              return {
-                // eslint-disable-next-line craft-ts/prefer-resource-default-value -- `draft` is seeded from this value and needs it never undefined; `defaultValue` does not narrow `value` yet.
-                profileSource: yield* craftComputed(
-                  'profileSource',
-                  function* () {
-                    return (yield* resource.value()) ?? INITIAL_PROFILE;
-                  },
-                ),
-              };
+              // eslint-disable-next-line craft-ts/prefer-resource-default-value -- `draft` is seeded from this value and needs it never undefined; `defaultValue` does not narrow `value` yet.
+              yield* craftComputed('profileSource', function* () {
+                return (yield* resource.value()) ?? INITIAL_PROFILE;
+              });
             },
           ),
         );
@@ -123,23 +121,22 @@ export const {
           'draft',
           profileQuery.profileSource,
           insertStatePipe(
-            ({ set }) => ({
-              restoreFromCancel: on$(restore$, (profile) => set(profile)),
-            }),
+            function* ({ set }) {
+              yield* on$(restore$, (profile) => set(profile));
+            },
             function* ({ update, state: current }) {
-              return {
-                setName: (name: string) =>
-                  update((profile) => ({ ...profile, name })),
-                setEmail: (email: string) =>
-                  update((profile) => ({ ...profile, email })),
-                isValid: yield* craftComputed('isValid', function* () {
-                  const profile = yield* current();
-                  return (
-                    profile.name.trim().length > 0 &&
-                    profile.email.includes('@')
-                  );
-                }),
-              };
+              yield* craftMethod('setName', (name: string) =>
+                update((profile) => ({ ...profile, name })),
+              );
+              yield* craftMethod('setEmail', (email: string) =>
+                update((profile) => ({ ...profile, email })),
+              );
+              yield* craftComputed('isValid', function* () {
+                const profile = yield* current();
+                return (
+                  profile.name.trim().length > 0 && profile.email.includes('@')
+                );
+              });
             },
           ),
         );
@@ -225,89 +222,94 @@ export const {
           },
           withBackNavigation(),
         ),
-        function* ({ context, currentStep, currentStepWithContext, insertions }) {
-          function* stepState(step: string) {
-            return yield* craftComputed('computed', `${step}Step`, function* () {
+        function* ({
+          context,
+          currentStep,
+          currentStepWithContext,
+          insertions,
+        }) {
+          const stepState = (step: string) =>
+            function* () {
               return (yield* currentStep()) === step ? 'active' : null;
-            });
-          }
+            };
 
-          return {
-            profileLabel: yield* craftComputed('profileLabel', function* () {
-              const profile =
-                (yield* context.saveProfile.value()) ??
-                (yield* context.profileQuery.value()) ??
-                INITIAL_PROFILE;
-              return `${profile.name} <${profile.email}>`;
-            }),
-            profileIsLoading: context.profileQuery.isLoading,
-            draftName: yield* craftComputed('draftName', function* () {
-              return (yield* context.draft()).name;
-            }),
-            draftEmail: yield* craftComputed('draftEmail', function* () {
-              return (yield* context.draft()).email;
-            }),
-            readingStep: yield* stepState('reading'),
-            editingStep: yield* stepState('editing'),
-            savingStep: yield* stepState('saving'),
-            isReading: yield* craftComputed('isReading', function* () {
-              return (yield* currentStepWithContext()).step === 'reading';
-            }),
-            isEditing: yield* craftComputed('isEditing', function* () {
-              return (yield* currentStepWithContext()).step === 'editing';
-            }),
-            stepHint: yield* craftComputed('stepHint', function* () {
-              const current = yield* currentStepWithContext();
-              return current.step === 'saving'
-                ? ''
-                : 'hint' in current && typeof current.hint === 'string'
-                  ? current.hint
-                  : '';
-            }),
-            submitBlocked: yield* craftComputed('submitBlocked', function* () {
-              return (
-                !(yield* context.draft.isValid()) ||
-                (yield* permissions.readOnly())
-              );
-            }),
-            historyLabel: yield* craftComputed('historyLabel', function* () {
-              const entries = yield* insertions.history();
-              const cursor = yield* insertions.historyCursor();
-              return `step ${cursor + 1} of ${entries.length}`;
-            }),
-            backDisabled: yield* craftComputed('backDisabled', function* () {
-              return !(yield* insertions.canGoBack());
-            }),
-            forwardDisabled: yield* craftComputed('forwardDisabled', function* () {
-              return !(yield* insertions.canGoForward());
-            }),
-            requestEdit: () => context.edit$.emit(),
-            requestCancel: function* () {
-              const persisted =
-                (yield* context.saveProfile.value()) ??
-                (yield* context.profileQuery.value()) ??
-                INITIAL_PROFILE;
-              context.restore$.emit(persisted);
-              context.cancel$.emit();
-            },
-            requestSubmit: function* () {
-              const profile = yield* context.draft();
-              if (
-                !profile.name.trim() ||
-                !profile.email.includes('@') ||
-                (yield* permissions.readOnly())
-              ) {
-                return;
-              }
-              context.saveRequest$.emit(profile);
-            },
-            setName: function* (name: string) {
-              yield* context.draft.setName(name);
-            },
-            setEmail: function* (email: string) {
-              yield* context.draft.setEmail(email);
-            },
-          };
+          yield* craftComputed('profileLabel', function* () {
+            const profile =
+              (yield* context.saveProfile.value()) ??
+              (yield* context.profileQuery.value()) ??
+              INITIAL_PROFILE;
+            return `${profile.name} <${profile.email}>`;
+          });
+          yield* craftExpose(
+            'profileIsLoading',
+            context.profileQuery.isLoading,
+          );
+          yield* craftComputed('draftName', function* () {
+            return (yield* context.draft()).name;
+          });
+          yield* craftComputed('draftEmail', function* () {
+            return (yield* context.draft()).email;
+          });
+          yield* craftComputed('readingStep', stepState('reading'));
+          yield* craftComputed('editingStep', stepState('editing'));
+          yield* craftComputed('savingStep', stepState('saving'));
+          yield* craftComputed('isReading', function* () {
+            return (yield* currentStepWithContext()).step === 'reading';
+          });
+          yield* craftComputed('isEditing', function* () {
+            return (yield* currentStepWithContext()).step === 'editing';
+          });
+          yield* craftComputed('stepHint', function* () {
+            const current = yield* currentStepWithContext();
+            return current.step === 'saving'
+              ? ''
+              : 'hint' in current && typeof current.hint === 'string'
+                ? current.hint
+                : '';
+          });
+          yield* craftComputed('submitBlocked', function* () {
+            return (
+              !(yield* context.draft.isValid()) ||
+              (yield* permissions.readOnly())
+            );
+          });
+          yield* craftComputed('historyLabel', function* () {
+            const entries = yield* insertions.history();
+            const cursor = yield* insertions.historyCursor();
+            return `step ${cursor + 1} of ${entries.length}`;
+          });
+          yield* craftComputed('backDisabled', function* () {
+            return !(yield* insertions.canGoBack());
+          });
+          yield* craftComputed('forwardDisabled', function* () {
+            return !(yield* insertions.canGoForward());
+          });
+          yield* craftMethod('requestEdit', () => context.edit$.emit());
+          yield* craftExpose('requestCancel', function* () {
+            const persisted =
+              (yield* context.saveProfile.value()) ??
+              (yield* context.profileQuery.value()) ??
+              INITIAL_PROFILE;
+            context.restore$.emit(persisted);
+            context.cancel$.emit();
+          });
+          yield* craftMethod('requestSubmit', function* () {
+            const profile = yield* context.draft();
+            if (
+              !profile.name.trim() ||
+              !profile.email.includes('@') ||
+              (yield* permissions.readOnly())
+            ) {
+              return;
+            }
+            context.saveRequest$.emit(profile);
+          });
+          yield* craftMethod('setName', function* (name: string) {
+            yield* context.draft.setName(name);
+          });
+          yield* craftMethod('setEmail', function* (email: string) {
+            yield* context.draft.setEmail(email);
+          });
         },
       ),
     );
@@ -318,172 +320,196 @@ export const {
 
 const ProfileEditorStateMachine = craftComponent(
   'ProfileEditorStateMachine',
-  {
-    providers: [provideProfileEditorStateMachineView()],
-  },
-  () => section({ class: example.card }, [
-        heading({ class: example.title }, 'State machine — profile editor'),
-        p(
-          { class: example.text, 'data-exampleText': 'muted' },
-          'reading → editing → saving → reading. Every move goes through transit(), while the save is driven by reactive sources.',
+  () =>
+    section({ class: example.card }, [
+      heading({ class: example.title }, 'State machine — profile editor'),
+      p(
+        { class: example.text, 'data-exampleText': 'muted' },
+        'reading → editing → saving → reading. Every move goes through transit(), while the save is driven by reactive sources.',
+      ),
+
+      div({ class: editor.steps }, [
+        span(
+          {
+            class: editor.step,
+            'data-editorStep':
+              ProfileEditorStateMachineView.machine.readingStep,
+          },
+          'reading',
         ),
+        span(
+          {
+            class: editor.step,
+            'data-editorStep':
+              ProfileEditorStateMachineView.machine.editingStep,
+          },
+          'editing',
+        ),
+        span(
+          {
+            class: editor.step,
+            'data-editorStep': ProfileEditorStateMachineView.machine.savingStep,
+          },
+          'saving',
+        ),
+      ]),
 
-        div({ class: editor.steps }, [
-          span(
-            { class: editor.step, 'data-editorStep': ProfileEditorStateMachineView.machine.readingStep },
-            'reading',
-          ),
-          span(
-            { class: editor.step, 'data-editorStep': ProfileEditorStateMachineView.machine.editingStep },
-            'editing',
-          ),
-          span(
-            { class: editor.step, 'data-editorStep': ProfileEditorStateMachineView.machine.savingStep },
-            'saving',
-          ),
-        ]),
+      p({ class: editor.hint }, ProfileEditorStateMachineView.machine.stepHint),
 
-        p({ class: editor.hint }, ProfileEditorStateMachineView.machine.stepHint),
-
-        ifNode(
-          ProfileEditorStateMachineView.machine.isReading,
-          () =>
-            ifNode(
-              ProfileEditorStateMachineView.machine.profileIsLoading,
-              () =>
-                div({ class: editor.loadingPanel }, [
-                  span({ class: example.spinner, 'aria-hidden': 'true' }),
-                  p('Loading profile…'),
+      ifNode(
+        ProfileEditorStateMachineView.machine.isReading,
+        () =>
+          ifNode(
+            ProfileEditorStateMachineView.machine.profileIsLoading,
+            () =>
+              div({ class: editor.loadingPanel }, [
+                span({ class: example.spinner, 'aria-hidden': 'true' }),
+                p('Loading profile…'),
+              ]),
+            () =>
+              div({ class: editor.panel }, [
+                p([
+                  'Saved profile: ',
+                  ProfileEditorStateMachineView.machine.profileLabel,
                 ]),
-              () =>
-                div({ class: editor.panel }, [
-                  p(['Saved profile: ', ProfileEditorStateMachineView.machine.profileLabel]),
-                  div({ class: example.row }, [
-                    button(
-                      'edit',
-                      {
-                        class: buttonUi.root,
-                        'data-variant': 'primary',
-                        type: 'button',
-                        click: ProfileEditorStateMachineView.machine.requestEdit,
-                      },
-                      'Edit',
-                    ),
-                  ]),
+                div({ class: example.row }, [
+                  button(
+                    'edit',
+                    {
+                      class: buttonUi.root,
+                      'data-variant': 'primary',
+                      type: 'button',
+                      click: ProfileEditorStateMachineView.machine.requestEdit,
+                    },
+                    'Edit',
+                  ),
                 ]),
-            ),
-          () =>
-            ifNode(
-              ProfileEditorStateMachineView.machine.isEditing,
-              () =>
-                div({ class: editor.panel }, [
-                  div({ class: editor.field }, [
-                    label(
-                      'profile-name-label',
-                      { class: editor.label, for: 'profile-name' },
-                      'Name',
-                    ),
-                    input('profile-name', {
-                      class: example.input,
-                      'data-exampleField': 'wide',
-                      id: 'profile-name',
-                      type: 'text',
-                      value: ProfileEditorStateMachineView.machine.draftName,
-                      *input(event) {
-                        yield* ProfileEditorStateMachineView.machine.setName(eventValue(event));
-                      },
-                    }),
-                  ]),
-                  div({ class: editor.field }, [
-                    label(
-                      'profile-email-label',
-                      { class: editor.label, for: 'profile-email' },
-                      'Email',
-                    ),
-                    input('profile-email', {
-                      class: example.input,
-                      'data-exampleField': 'wide',
-                      id: 'profile-email',
-                      type: 'email',
-                      value: ProfileEditorStateMachineView.machine.draftEmail,
-                      *input(event) {
-                        yield* ProfileEditorStateMachineView.machine.setEmail(eventValue(event));
-                      },
-                    }),
-                  ]),
-                  ifNode(ProfileEditorStateMachineView.machine.submitBlocked, () =>
+              ]),
+          ),
+        () =>
+          ifNode(
+            ProfileEditorStateMachineView.machine.isEditing,
+            () =>
+              div({ class: editor.panel }, [
+                div({ class: editor.field }, [
+                  label(
+                    'profile-name-label',
+                    { class: editor.label, for: 'profile-name' },
+                    'Name',
+                  ),
+                  input('profile-name', {
+                    class: example.input,
+                    'data-exampleField': 'wide',
+                    id: 'profile-name',
+                    type: 'text',
+                    value: ProfileEditorStateMachineView.machine.draftName,
+                    *input(event) {
+                      yield* ProfileEditorStateMachineView.machine.setName(
+                        eventValue(event),
+                      );
+                    },
+                  }),
+                ]),
+                div({ class: editor.field }, [
+                  label(
+                    'profile-email-label',
+                    { class: editor.label, for: 'profile-email' },
+                    'Email',
+                  ),
+                  input('profile-email', {
+                    class: example.input,
+                    'data-exampleField': 'wide',
+                    id: 'profile-email',
+                    type: 'email',
+                    value: ProfileEditorStateMachineView.machine.draftEmail,
+                    *input(event) {
+                      yield* ProfileEditorStateMachineView.machine.setEmail(
+                        eventValue(event),
+                      );
+                    },
+                  }),
+                ]),
+                ifNode(
+                  ProfileEditorStateMachineView.machine.submitBlocked,
+                  () =>
                     p(
                       { class: example.text, 'data-exampleText': 'error' },
                       'Save is blocked: the draft is invalid, or the profile is read-only.',
                     ),
+                ),
+                div({ class: example.row }, [
+                  button(
+                    'save',
+                    {
+                      class: buttonUi.root,
+                      'data-variant': 'primary',
+                      type: 'button',
+                      click:
+                        ProfileEditorStateMachineView.machine.requestSubmit,
+                    },
+                    'Save',
                   ),
-                  div({ class: example.row }, [
-                    button(
-                      'save',
-                      {
-                        class: buttonUi.root,
-                        'data-variant': 'primary',
-                        type: 'button',
-                        click: ProfileEditorStateMachineView.machine.requestSubmit,
-                      },
-                      'Save',
-                    ),
-                    button(
-                      'cancel',
-                      {
-                        type: 'button',
-                        class: buttonUi.root, 'data-variant': 'secondary',
-                        click: ProfileEditorStateMachineView.machine.requestCancel,
-                      },
-                      'Cancel',
-                    ),
-                  ]),
+                  button(
+                    'cancel',
+                    {
+                      type: 'button',
+                      class: buttonUi.root,
+                      'data-variant': 'secondary',
+                      click:
+                        ProfileEditorStateMachineView.machine.requestCancel,
+                    },
+                    'Cancel',
+                  ),
                 ]),
-              () => div({ class: editor.panel }, [p('Saving…')]),
-            ),
+              ]),
+            () => div({ class: editor.panel }, [p('Saving…')]),
+          ),
+      ),
+
+      div({ class: editor.toolbar }, [
+        button(
+          'history-back',
+          {
+            type: 'button',
+            class: buttonUi.root,
+            'data-variant': 'secondary',
+            disabled: ProfileEditorStateMachineView.machine.backDisabled,
+            click: ProfileEditorStateMachineView.machine.back,
+          },
+          '← Back',
         ),
-
-        div({ class: editor.toolbar }, [
-          button(
-            'history-back',
-            {
-              type: 'button',
-              class: buttonUi.root, 'data-variant': 'secondary',
-              disabled: ProfileEditorStateMachineView.machine.backDisabled,
-              click: ProfileEditorStateMachineView.machine.back,
-            },
-            '← Back',
-          ),
-          button(
-            'history-forward',
-            {
-              type: 'button',
-              class: buttonUi.root, 'data-variant': 'secondary',
-              disabled: ProfileEditorStateMachineView.machine.forwardDisabled,
-              click: ProfileEditorStateMachineView.machine.forward,
-            },
-            'Forward →',
-          ),
-          span(ProfileEditorStateMachineView.machine.historyLabel),
-        ]),
-
-        div({ class: editor.toolbar }, [
-          button(
-            'toggle-read-only',
-            {
-              type: 'button',
-              class: buttonUi.root, 'data-variant': 'secondary',
-              click: ProfileEditorStateMachineView.permissions.readOnly.toggle,
-            },
-            'Toggle read-only',
-          ),
-          ifNode(
-            ProfileEditorStateMachineView.permissions.readOnly,
-            () => span('read-only: on — saving is blocked'),
-            () => span('read-only: off'),
-          ),
-        ]),
+        button(
+          'history-forward',
+          {
+            type: 'button',
+            class: buttonUi.root,
+            'data-variant': 'secondary',
+            disabled: ProfileEditorStateMachineView.machine.forwardDisabled,
+            click: ProfileEditorStateMachineView.machine.forward,
+          },
+          'Forward →',
+        ),
+        span(ProfileEditorStateMachineView.machine.historyLabel),
       ]),
-);
+
+      div({ class: editor.toolbar }, [
+        button(
+          'toggle-read-only',
+          {
+            type: 'button',
+            class: buttonUi.root,
+            'data-variant': 'secondary',
+            click: ProfileEditorStateMachineView.permissions.readOnly.toggle,
+          },
+          'Toggle read-only',
+        ),
+        ifNode(
+          ProfileEditorStateMachineView.permissions.readOnly,
+          () => span('read-only: on — saving is blocked'),
+          () => span('read-only: off'),
+        ),
+      ]),
+    ]),
+).pipe(withProviders([provideProfileEditorStateMachineView()]));
 
 export default ProfileEditorStateMachine;

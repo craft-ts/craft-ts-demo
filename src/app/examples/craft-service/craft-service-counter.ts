@@ -1,4 +1,11 @@
-import { button, craftComponent, div, p, heading } from '@craft-ts/component';
+import {
+  button,
+  craftComponent,
+  withProviders,
+  div,
+  p,
+  heading,
+} from '@craft-ts/component';
 import {
   Console,
   craftExpose,
@@ -6,6 +13,7 @@ import {
   injectStateMethodRuntimeContext,
   provideFnWrapper,
   state,
+  craftMethod,
 } from '@craft-ts/core';
 import { example } from '../shared/example.style';
 import { buttonUi } from '@craft-ts/ui/style';
@@ -35,11 +43,11 @@ export const { Counter } = craftService(
     ],
   },
   function* () {
-    yield* state('count', 0, ({ update, set }) => ({
-      increment: () => update((n) => n + 1),
-      decrement: () => update((n) => n - 1),
-      reset: () => set(0),
-    }));
+    yield* state('count', 0, function* ({ update, set }) {
+      yield* craftMethod('increment', () => update((n) => n + 1));
+      yield* craftMethod('decrement', () => update((n) => n - 1));
+      yield* craftMethod('reset', () => set(0));
+    });
   },
 );
 
@@ -57,7 +65,6 @@ export const { CraftServiceCounterView, provideCraftServiceCounterView } =
 
 const CraftServiceCounterComponent = craftComponent(
   'CraftServiceCounterComponent',
-  { providers: [provideCraftServiceCounterView()] },
   () =>
     div({ class: example.centered, 'data-testid': 'state-method-wrapper' }, [
       heading(
@@ -106,6 +113,6 @@ const CraftServiceCounterComponent = craftComponent(
         'Clique sur +, − ou Réinitialiser, puis cherche [Counter/count] et les valeurs before / after dans la console.',
       ),
     ]),
-);
+).pipe(withProviders([provideCraftServiceCounterView()]));
 
 export default CraftServiceCounterComponent;

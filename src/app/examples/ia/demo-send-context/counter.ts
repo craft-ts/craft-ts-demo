@@ -12,6 +12,7 @@ import {
   craftService,
   state,
   type CraftServiceInput,
+  craftMethod,
 } from '@craft-ts/core';
 import { buttonUi } from '@craft-ts/ui/style';
 import { sendContext } from './demo-send-context.style';
@@ -24,17 +25,16 @@ export const { SendContextCounterView, provideSendContextCounterView } =
     }) {
       const { initialValue } = inputs.$provided;
 
-      yield* state('counter', yield* initialValue(), ({ update }) => ({
-        increment: () => update((value) => value + 1),
-        decrement: () => update((value) => value - 1),
-      }));
+      yield* state('counter', yield* initialValue(), function* ({ update }) {
+        yield* craftMethod('increment', () => update((value) => value + 1));
+        yield* craftMethod('decrement', () => update((value) => value - 1));
+      });
       yield* craftExpose('initialValue', initialValue);
     },
   );
 
 export const SendContextCounterComponent = craftComponent(
   'SendContextCounterComponent',
-  {},
   (_inputs: { readonly initialValue: Input<number> }) =>
     div({ class: sendContext.card }, [
       heading('Counter'),

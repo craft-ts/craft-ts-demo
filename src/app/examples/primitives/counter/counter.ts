@@ -1,6 +1,7 @@
 import {
   button,
   craftComponent,
+  withProviders,
   div,
   heading,
   ifNode,
@@ -15,9 +16,9 @@ import {
   on$,
   source$,
   state,
+  craftExpose,
 } from '@craft-ts/core';
 import {
-  fromSource,
   interval,
   map,
   never,
@@ -31,29 +32,27 @@ import { example } from '../../shared/example.style';
 const { CounterView, provideCounterView } = craftService(
   { name: 'counterView', providedIn: 'toProvide' },
   function* () {
-    const resetRequested$ = yield* source$<void>('resetRequested$');
-    const autoCountToggled$ = yield* source$<void>('autoCountToggled$');
+    const resetRequested$ = yield* source$('resetRequested$');
+    const autoCountToggled$ = yield* source$('autoCountToggled$');
 
     const isAutoCounting = yield* state(
       'isAutoCounting',
       false,
-      ({ update }) => ({
-        toggleOnRequest: on$(autoCountToggled$, () =>
-          update((enabled) => !enabled),
-        ),
-      }),
+      function* ({ update }) {
+        yield* on$(autoCountToggled$, () => update((enabled) => !enabled));
+      },
     );
 
     const resetCompletion = yield* streamSignal(
       'resetCompletion',
-      fromSource(resetRequested$).pipe(
+      resetRequested$.pipe(
         switchMap(() => timer(1000)),
         map(() => ({})),
       ),
     );
     const autoTicks = yield* streamSignal(
       'autoTicks',
-      fromSource(autoCountToggled$).pipe(
+      autoCountToggled$.pipe(
         switchMap(function* () {
           return (yield* isAutoCounting()) ? interval(1000) : never();
         }),
@@ -61,22 +60,25 @@ const { CounterView, provideCounterView } = craftService(
       ),
     );
 
-    yield* state('count', 0, ({ set, update }) => ({
-      addOne: () => update((value) => value + 1),
-      subtractOne: () => update((value) => value - 1),
-      incrementOnTick: afterRecomputation(autoTicks.value, () =>
-        update((value) => value + 1),
-      ),
-      resetOnCompletion: afterRecomputation(resetCompletion.value, () =>
-        set(0),
-      ),
-    }));
-    yield* state('isResetting', false, ({ set }) => ({
-      startOnRequest: on$(resetRequested$, () => set(true)),
-      finishOnCompletion: afterRecomputation(resetCompletion.value, () =>
-        set(false),
-      ),
-    }));
+    yield* state('count', 0, function* ({ set, update }) {
+      yield* craftMethod('addOne', () => update((value) => value + 1));
+      yield* craftMethod('subtractOne', () => update((value) => value - 1));
+      yield* craftExpose(
+        'incrementOnTick',
+        afterRecomputation(autoTicks.value, () => update((value) => value + 1)),
+      );
+      yield* craftExpose(
+        'resetOnCompletion',
+        afterRecomputation(resetCompletion.value, () => set(0)),
+      );
+    });
+    yield* state('isResetting', false, function* ({ set }) {
+      yield* on$(resetRequested$, () => set(true));
+      yield* craftExpose(
+        'finishOnCompletion',
+        afterRecomputation(resetCompletion.value, () => set(false)),
+      );
+    });
 
     yield* craftMethod('resetAfterDelay', function* () {
       resetRequested$.emit();
@@ -87,66 +89,63 @@ const { CounterView, provideCounterView } = craftService(
   },
 );
 
-const Counter = craftComponent(
-  'Counter',
-  { providers: [provideCounterView()] },
-  () =>
-    section({ class: example.page, 'data-testid': 'counter-page' }, [
-      heading({ class: example.title }, 'Counter'),
-      p({ class: example.text }, 'State, methods, and a timed event source.'),
-      div({ class: example.card }, [
-        span({ 'data-testid': 'counter-value' }, function* () {
-          return String(yield* CounterView.count());
-        }),
-        div({ class: example.toolbar }, [
-          button(
-            'counter-subtract',
-            {
-              type: 'button',
-              class: buttonUi.root,
-              click: CounterView.count.subtractOne,
-            },
-            '−1',
+const Counter = craftComponent('Counter', () =>
+  section({ class: example.page, 'data-testid': 'counter-page' }, [
+    heading({ class: example.title }, 'Counter'),
+    p({ class: example.text }, 'State, methods, and a timed event source.'),
+    div({ class: example.card }, [
+      span({ 'data-testid': 'counter-value' }, function* () {
+        return String(yield* CounterView.count());
+      }),
+      div({ class: example.toolbar }, [
+        button(
+          'counter-subtract',
+          {
+            type: 'button',
+            class: buttonUi.root,
+            click: CounterView.count.subtractOne,
+          },
+          '−1',
+        ),
+        button(
+          'counter-add',
+          {
+            type: 'button',
+            class: buttonUi.root,
+            click: CounterView.count.addOne,
+          },
+          '+1',
+        ),
+        button(
+          'counter-reset',
+          {
+            type: 'button',
+            class: buttonUi.root,
+            disabled: CounterView.isResetting,
+            click: CounterView.resetAfterDelay,
+          },
+          ifNode(
+            CounterView.isResetting,
+            () => 'Resetting…',
+            () => 'Reset in 1 second',
           ),
-          button(
-            'counter-add',
-            {
-              type: 'button',
-              class: buttonUi.root,
-              click: CounterView.count.addOne,
-            },
-            '+1',
+        ),
+        button(
+          'counter-auto-count',
+          {
+            type: 'button',
+            class: buttonUi.root,
+            click: CounterView.toggleAutoCount,
+          },
+          ifNode(
+            CounterView.isAutoCounting,
+            () => 'Stop',
+            () => 'Auto-count',
           ),
-          button(
-            'counter-reset',
-            {
-              type: 'button',
-              class: buttonUi.root,
-              disabled: CounterView.isResetting,
-              click: CounterView.resetAfterDelay,
-            },
-            ifNode(
-              CounterView.isResetting,
-              () => 'Resetting…',
-              () => 'Reset in 1 second',
-            ),
-          ),
-          button(
-            'counter-auto-count',
-            {
-              type: 'button',
-              class: buttonUi.root,
-              click: CounterView.toggleAutoCount,
-            },
-            ifNode(
-              CounterView.isAutoCounting,
-              () => 'Stop',
-              () => 'Auto-count',
-            ),
-          ),
-        ]),
+        ),
       ]),
     ]),
-);
+  ]),
+).pipe(withProviders([provideCounterView()]));
 
 export default Counter;

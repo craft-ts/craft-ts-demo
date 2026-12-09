@@ -1,6 +1,7 @@
 import {
   button,
   craftComponent,
+  withProviders,
   div,
   heading,
   input,
@@ -20,6 +21,7 @@ import {
   source$,
   state,
   transitionStep,
+  craftMethod,
 } from '@craft-ts/core';
 import { example } from '../../shared/example.style';
 import { editor } from './editor.style';
@@ -35,9 +37,9 @@ export const { TextEditorStateMachineView, provideTextEditorStateMachineView } =
         // The context reacts declaratively to sources. There are no state
         // mutations in the transition declarations below.
         function* () {
-          const edit$ = yield* source$<void>('edit$');
-          const commit$ = yield* source$<void>('commit$');
-          const cancel$ = yield* source$<void>('cancel$');
+          const edit$ = yield* source$('edit$');
+          const commit$ = yield* source$('commit$');
+          const cancel$ = yield* source$('cancel$');
 
           const text = yield* state(
             'text',
@@ -45,22 +47,23 @@ export const { TextEditorStateMachineView, provideTextEditorStateMachineView } =
               committedValue: '',
               value: '',
             },
-            insertStatePipe(insertDeepYieldable(), ({ patch }) => ({
-              change: (value: string) =>
+            insertStatePipe(insertDeepYieldable(), function* ({ patch }) {
+              yield* craftMethod('change', (value: string) =>
                 patch(() => ({
                   value,
                 })),
-              commit: on$(commit$, () =>
+              );
+              yield* on$(commit$, () =>
                 patch((current) => ({
                   committedValue: current.value,
                 })),
-              ),
-              cancel: on$(cancel$, () =>
+              );
+              yield* on$(cancel$, () =>
                 patch((current) => ({
                   value: current.committedValue,
                 })),
-              ),
-            })),
+              );
+            }),
           );
 
           return { edit$, commit$, cancel$, text };
@@ -95,93 +98,103 @@ export const { TextEditorStateMachineView, provideTextEditorStateMachineView } =
         },
 
         function* ({ currentStep }) {
-          return {
-            readingStep: yield* craftComputed('readingStep', function* () {
-              return (yield* currentStep()) === 'reading' ? 'active' : null;
-            }),
-            editingStep: yield* craftComputed('editingStep', function* () {
-              return (yield* currentStep()) === 'editing' ? 'active' : null;
-            }),
-          };
+          yield* craftComputed('readingStep', function* () {
+            return (yield* currentStep()) === 'reading' ? 'active' : null;
+          });
+          yield* craftComputed('editingStep', function* () {
+            return (yield* currentStep()) === 'editing' ? 'active' : null;
+          });
         },
       );
-
     },
   );
 
-const TextEditorStateMachine = craftComponent(
-  'TextEditorStateMachine',
-  {
-    providers: [provideTextEditorStateMachineView()],
-  },
-  () => section({ class: example.card }, [
-        heading(
-          { class: example.title },
-          'State machine — declarative text editor',
-        ),
-        p(
-          { class: example.text, 'data-exampleText': 'muted' },
-          'The transitions only move between reading and editing. The text state reacts to change, commit, and cancel with declarative patch reactions.',
-        ),
+const TextEditorStateMachine = craftComponent('TextEditorStateMachine', () =>
+  section({ class: example.card }, [
+    heading(
+      { class: example.title },
+      'State machine — declarative text editor',
+    ),
+    p(
+      { class: example.text, 'data-exampleText': 'muted' },
+      'The transitions only move between reading and editing. The text state reacts to change, commit, and cancel with declarative patch reactions.',
+    ),
 
-        div({ class: editor.steps }, [
-          span({ class: editor.step, 'data-editorStep': TextEditorStateMachineView.machine.readingStep }, 'reading'),
-          span({ class: editor.step, 'data-editorStep': TextEditorStateMachineView.machine.editingStep }, 'editing'),
-        ]),
+    div({ class: editor.steps }, [
+      span(
+        {
+          class: editor.step,
+          'data-editorStep': TextEditorStateMachineView.machine.readingStep,
+        },
+        'reading',
+      ),
+      span(
+        {
+          class: editor.step,
+          'data-editorStep': TextEditorStateMachineView.machine.editingStep,
+        },
+        'editing',
+      ),
+    ]),
 
-        matchNode.exhaustive(TextEditorStateMachineView.machine.currentStepWithContext, 'step', {
-          reading: (reading) =>
-            div({ class: editor.panel }, [
-              p(['Committed value: ', reading.text.committedValue]),
-              p(['Current value: ', reading.text.value]),
+    matchNode.exhaustive(
+      TextEditorStateMachineView.machine.currentStepWithContext,
+      'step',
+      {
+        reading: (reading) =>
+          div({ class: editor.panel }, [
+            p(['Committed value: ', reading.text.committedValue]),
+            p(['Current value: ', reading.text.value]),
+            button(
+              'text-edit',
+              {
+                class: buttonUi.root,
+                'data-variant': 'primary',
+                type: 'button',
+                click: () => reading.edit$.emit(),
+              },
+              'Edit',
+            ),
+          ]),
+        editing: (editing) =>
+          div({ class: editor.panel }, [
+            labelText('Value'),
+            input('text-input', {
+              class: example.input,
+              'data-exampleField': 'wide',
+              type: 'text',
+              value: editing.text.value,
+              input: function* (event) {
+                yield* editing.text.change(event.target.value);
+              },
+            }),
+            div({ class: example.row }, [
               button(
-                'text-edit',
+                'text-commit',
                 {
                   class: buttonUi.root,
                   'data-variant': 'primary',
                   type: 'button',
-                  click: () => reading.edit$.emit(),
+                  click: () => editing.commit$.emit(),
                 },
-                'Edit',
+                'Commit',
+              ),
+              button(
+                'text-cancel',
+                {
+                  type: 'button',
+                  class: buttonUi.root,
+                  'data-variant': 'secondary',
+                  click: () => editing.cancel$.emit(),
+                },
+                'Cancel',
               ),
             ]),
-          editing: (editing) =>
-            div({ class: editor.panel }, [
-              labelText('Value'),
-              input('text-input', {
-                class: example.input,
-                'data-exampleField': 'wide',
-                type: 'text',
-                value: editing.text.value,
-                input: function* (event) {
-                  yield* editing.text.change(event.target.value);
-                },
-              }),
-              div({ class: example.row }, [
-                button(
-                  'text-commit',
-                  {
-                    class: buttonUi.root,
-                    'data-variant': 'primary',
-                    type: 'button',
-                    click: () => editing.commit$.emit(),
-                  },
-                  'Commit',
-                ),
-                button(
-                  'text-cancel',
-                  {
-                    type: 'button',
-                    class: buttonUi.root, 'data-variant': 'secondary',
-                    click: () => editing.cancel$.emit(),
-                  },
-                  'Cancel',
-                ),
-              ]),
-            ]),
-        }),
-      ]),
-);
+          ]),
+      },
+    ),
+  ]),
+).pipe(withProviders([provideTextEditorStateMachineView()]));
 
 function labelText(text: string) {
   return span({ class: editor.label }, text);

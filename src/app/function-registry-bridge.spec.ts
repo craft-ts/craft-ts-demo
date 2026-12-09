@@ -15,11 +15,9 @@ import type {
   PrimitiveResourceRuntimeContext,
   StateMethodRuntimeContext,
 } from '@craft-ts/core';
-import {
-  CraftTestBed,
-  ɵInjector as Injector,
-  ɵrunInInjectionContext as runInInjectionContext,
-} from '@craft-ts/core';
+import { CraftInjector, runInCraftContext } from '@craft-ts/core';
+import { ɵregisterCraftMcpBridgeMethod } from '@craft-ts/core/internal';
+import { CraftTestBed } from '@craft-ts/core/testing';
 
 describe('function registry WebSocket bridge', () => {
   it('keeps a stable client id in tab storage', () => {
@@ -217,6 +215,27 @@ describe('function registry WebSocket bridge', () => {
     ).rejects.toThrow('exposes query capabilities, not mutation');
   });
 
+  it('answers other methods from the core bridge registrations, or says it cannot', async () => {
+    const unregister = ɵregisterCraftMcpBridgeMethod('app/ping', (params) => ({
+      pong: params['n'],
+    }));
+    await expect(
+      handleFunctionRegistryRequest(request('ping-1', 'app/ping', { n: 2 })),
+    ).resolves.toEqual({ pong: 2 });
+    unregister();
+
+    const sent: string[] = [];
+    await respondToBridgeMessage(
+      { send: (message) => sent.push(message) },
+      JSON.stringify(request('state-1', 'app/state')),
+    );
+    expect(JSON.parse(sent[0] ?? '')).toEqual({
+      type: 'response',
+      callId: 'state-1',
+      error: { message: 'This app does not answer app/state.' },
+    });
+  });
+
   it('fills a named control through the page method and returns controls', async () => {
     document.body.replaceChildren();
     const email = document.createElement('input');
@@ -278,9 +297,9 @@ describe('function registry WebSocket bridge', () => {
     CraftTestBed.resetTestingModule();
     document.body.replaceChildren();
     const socket = fakeRegistryBridgeSocket();
-    const stop = runInInjectionContext(CraftTestBed.inject(Injector), () =>
+    const stop = runInCraftContext(CraftTestBed.inject(CraftInjector), () =>
       startFunctionRegistryBridge({
-        injector: CraftTestBed.inject(Injector),
+        injector: CraftTestBed.inject(CraftInjector),
         url: 'ws://127.0.0.1:3333',
         clientId: 'client-aaaaaaaa',
         createSocket: () => socket,
@@ -305,9 +324,9 @@ describe('function registry WebSocket bridge', () => {
     CraftTestBed.resetTestingModule();
     document.body.replaceChildren();
     const socket = fakeRegistryBridgeSocket();
-    const stop = runInInjectionContext(CraftTestBed.inject(Injector), () =>
+    const stop = runInCraftContext(CraftTestBed.inject(CraftInjector), () =>
       startFunctionRegistryBridge({
-        injector: CraftTestBed.inject(Injector),
+        injector: CraftTestBed.inject(CraftInjector),
         url: 'ws://127.0.0.1:3333',
         clientId: 'client-aaaaaaaa',
         createSocket: () => socket,

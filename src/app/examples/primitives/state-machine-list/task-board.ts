@@ -18,6 +18,7 @@ import {
   craftService,
   craftComputed,
   craftStateMachine,
+  insertStateMachinePipe,
   initStateMachine,
   on$,
   source$,
@@ -27,6 +28,7 @@ import {
   withStateMachineHistory,
   craftExpose,
   type CraftServiceInput,
+  craftMethod,
 } from '@craft-ts/core';
 import { example } from '../../shared/example.style';
 import { taskBoard } from './task-board.style';
@@ -63,12 +65,12 @@ export const { TaskRowView, provideTaskRowView } = craftService(
       'machine',
 
       function* () {
-        const note = yield* state('note', '', ({ set }) => ({
-          to: (value: string) => set(value),
-        }));
-        const start$ = yield* source$<void>('start$');
-        const finish$ = yield* source$<void>('finish$');
-        const reopen$ = yield* source$<void>('reopen$');
+        const note = yield* state('note', '', function* ({ set }) {
+          yield* craftMethod('to', (value: string) => set(value));
+        });
+        const start$ = yield* source$('start$');
+        const finish$ = yield* source$('finish$');
+        const reopen$ = yield* source$('reopen$');
 
         return { note, start$, finish$, reopen$ };
       },
@@ -99,60 +101,63 @@ export const { TaskRowView, provideTaskRowView } = craftService(
       // The anchor comes from the DATA, not from the order the row happened to
       // be created in: reload the page, reorder the list, the history of
       // `craft-3007` is still the history of `craft-3007`.
-      function* (machineContext) {
-        const history = yield* withStateMachineHistory(
+      insertStateMachinePipe(
+        withStateMachineHistory(
           {
             persist: { storeName: 'demo', key: () => `task-${id}` },
           },
           withBackNavigation(),
-        )(machineContext);
-
-        return {
-          ...history,
-          note: machineContext.context.note,
-          setNote: function* (value: string) {
+        ),
+        function* (machineContext) {
+          // The history members exposed by the member above.
+          const history = machineContext.insertions;
+          yield* craftExpose('note', machineContext.context.note);
+          yield* craftMethod('setNote', function* (value: string) {
             yield* machineContext.context.note.to(value);
-          },
-          step: yield* craftComputed('step', function* () {
+          });
+          yield* craftComputed('step', function* () {
             return (yield* machineContext.currentStep()) ?? 'todo';
-          }),
-          isTodo: yield* craftComputed('isTodo', function* () {
+          });
+          yield* craftComputed('isTodo', function* () {
             return (yield* machineContext.currentStep()) === 'todo';
-          }),
-          isDoing: yield* craftComputed('isDoing', function* () {
+          });
+          yield* craftComputed('isDoing', function* () {
             return (yield* machineContext.currentStep()) === 'doing';
-          }),
-          isDone: yield* craftComputed('isDone', function* () {
+          });
+          yield* craftComputed('isDone', function* () {
             return (yield* machineContext.currentStep()) === 'done';
-          }),
-          startDisabled: yield* craftComputed('startDisabled', function* () {
+          });
+          yield* craftComputed('startDisabled', function* () {
             return (yield* machineContext.currentStep()) !== 'todo';
-          }),
-          finishDisabled: yield* craftComputed('finishDisabled', function* () {
+          });
+          yield* craftComputed('finishDisabled', function* () {
             return (yield* machineContext.currentStep()) !== 'doing';
-          }),
-          reopenDisabled: yield* craftComputed('reopenDisabled', function* () {
+          });
+          yield* craftComputed('reopenDisabled', function* () {
             return (yield* machineContext.currentStep()) === 'todo';
-          }),
-          historyLabel: yield* craftComputed('historyLabel', function* () {
+          });
+          yield* craftComputed('historyLabel', function* () {
             const entries = yield* history.history();
             const cursor = yield* history.historyCursor();
             return `${title} · moment ${cursor + 1}/${entries.length}`;
-          }),
-          backDisabled: yield* craftComputed('backDisabled', function* () {
+          });
+          yield* craftComputed('backDisabled', function* () {
             return !(yield* history.canGoBack());
-          }),
-          forwardDisabled: yield* craftComputed(
-            'forwardDisabled',
-            function* () {
-              return !(yield* history.canGoForward());
-            },
-          ),
-          start: () => machineContext.context.start$.emit(),
-          finish: () => machineContext.context.finish$.emit(),
-          reopen: () => machineContext.context.reopen$.emit(),
-        };
-      },
+          });
+          yield* craftComputed('forwardDisabled', function* () {
+            return !(yield* history.canGoForward());
+          });
+          yield* craftMethod('start', () =>
+            machineContext.context.start$.emit(),
+          );
+          yield* craftMethod('finish', () =>
+            machineContext.context.finish$.emit(),
+          );
+          yield* craftMethod('reopen', () =>
+            machineContext.context.reopen$.emit(),
+          );
+        },
+      ),
     );
 
     yield* craftExpose('title', title);
@@ -162,7 +167,6 @@ export const { TaskRowView, provideTaskRowView } = craftService(
 
 const TaskRow = craftComponent(
   'TaskRow',
-  {},
   (_inputs: { readonly task: Input<Task> }) =>
     li({ class: taskBoard.row }, [
       div({ class: taskBoard.head }, [
@@ -171,7 +175,11 @@ const TaskRow = craftComponent(
           return title;
         }),
         span(
-          { class: badgeUi.root, 'data-tone': 'info', 'data-testid': 'task-step' },
+          {
+            class: badgeUi.root,
+            'data-tone': 'info',
+            'data-testid': 'task-step',
+          },
           function* () {
             const { machine } = yield* TaskRowView();
             return yield* machine.step();
@@ -226,7 +234,8 @@ const TaskRow = craftComponent(
           'task-reopen',
           {
             type: 'button',
-            class: buttonUi.root, 'data-variant': 'secondary',
+            class: buttonUi.root,
+            'data-variant': 'secondary',
             disabled: function* () {
               const { machine } = yield* TaskRowView();
               return yield* machine.reopenDisabled();
@@ -242,7 +251,8 @@ const TaskRow = craftComponent(
           'task-back',
           {
             type: 'button',
-            class: buttonUi.root, 'data-variant': 'secondary',
+            class: buttonUi.root,
+            'data-variant': 'secondary',
             disabled: function* () {
               const { machine } = yield* TaskRowView();
               return yield* machine.backDisabled();
@@ -255,7 +265,8 @@ const TaskRow = craftComponent(
           'task-forward',
           {
             type: 'button',
-            class: buttonUi.root, 'data-variant': 'secondary',
+            class: buttonUi.root,
+            'data-variant': 'secondary',
             disabled: function* () {
               const { machine } = yield* TaskRowView();
               return yield* machine.forwardDisabled();
@@ -274,7 +285,6 @@ const TaskRow = craftComponent(
 
 const TaskBoardStateMachineList = craftComponent(
   'TaskBoardStateMachineList',
-  {},
   () =>
     section({ class: example.card }, [
       heading({ class: example.title }, 'State machine — one per row'),

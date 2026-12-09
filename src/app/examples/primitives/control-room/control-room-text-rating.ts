@@ -1,5 +1,22 @@
-import { button, craftComponent, div, forNode, ifNode, input, label, small, span, type Input } from '@craft-ts/component';
-import { craftComputed, craftMethod, craftService, craftUse, state } from '@craft-ts/core';
+import {
+  button,
+  craftComponent,
+  withProviders,
+  div,
+  forNode,
+  ifNode,
+  input,
+  label,
+  small,
+  span,
+  type Input,
+} from '@craft-ts/component';
+import {
+  craftComputed,
+  craftMethod,
+  craftService,
+  state,
+} from '@craft-ts/core';
 import { buttonUi } from '@craft-ts/ui/style';
 import { eventValue } from '../../../event-value';
 import { example } from '../../shared/example.style';
@@ -14,15 +31,15 @@ export const { ControlRoomTextFieldView, provideControlRoomTextFieldView } =
   craftService(
     { name: 'controlRoomTextFieldView', providedIn: 'toProvide' },
     function* () {
-      const text = yield* state('text', '', ({ state: read, set }) => ({
-        setText: (next: string) => set(next),
-        remaining: craftUse(craftComputed('remaining', function* () {
+      const text = yield* state('text', '', function* ({ state: read, set }) {
+        yield* craftMethod('setText', (next: string) => set(next));
+        yield* craftComputed('remaining', function* () {
           return `${TEXT_LIMIT - (yield* read()).length} characters left`;
-        })),
-        tooLong: craftUse(craftComputed('tooLong', function* () {
+        });
+        yield* craftComputed('tooLong', function* () {
           return (yield* read()).length > TEXT_LIMIT;
-        })),
-      }));
+        });
+      });
       yield* craftMethod('writeText', function* (next: string) {
         yield* text.setText(next);
         yield* ControlRoomView.activity.textEdited();
@@ -32,7 +49,6 @@ export const { ControlRoomTextFieldView, provideControlRoomTextFieldView } =
 
 export const TextField = craftComponent(
   'TextField',
-  { providers: [provideControlRoomTextFieldView()] },
   (inputs: { readonly name: Input<string>; readonly hint: Input<string> }) =>
     div({ class: controlRoom.widget }, [
       label({ class: example.label }, [
@@ -52,7 +68,7 @@ export const TextField = craftComponent(
         small({ class: example.text, 'data-exampleText': 'error' }, 'Too long'),
       ),
     ]),
-);
+).pipe(withProviders([provideControlRoomTextFieldView()]));
 
 // -- Rating -----------------------------------------------------------------
 
@@ -62,16 +78,16 @@ export const { ControlRoomRatingView, provideControlRoomRatingView } =
   craftService(
     { name: 'controlRoomRatingView', providedIn: 'toProvide' },
     function* () {
-      const stars = yield* state('stars', 0, ({ state: read, set }) => ({
-        rate: (next: number) => set(next),
-        summary: craftUse(craftComputed('summary', function* () {
+      const stars = yield* state('stars', 0, function* ({ state: read, set }) {
+        yield* craftMethod('rate', (next: number) => set(next));
+        yield* craftComputed('summary', function* () {
           const count = yield* read();
           return count === 0 ? 'Not rated' : `${count} / 5`;
-        })),
-        current: craftUse(craftComputed('current', function* () {
+        });
+        yield* craftComputed('current', function* () {
           return yield* read();
-        })),
-      }));
+        });
+      });
       yield* craftMethod('rate', function* (next: number) {
         yield* stars.rate(next);
         yield* ControlRoomView.activity.ratingChanged();
@@ -81,7 +97,6 @@ export const { ControlRoomRatingView, provideControlRoomRatingView } =
 
 export const Rating = craftComponent(
   'Rating',
-  { providers: [provideControlRoomRatingView()] },
   (inputs: { readonly name: Input<string> }) =>
     div({ class: controlRoom.widget }, [
       span({ class: example.hint }, inputs.name),
@@ -104,7 +119,10 @@ export const Rating = craftComponent(
             ifNode(
               'ratingStarFilled',
               function* () {
-                return (yield* star()) <= (yield* ControlRoomRatingView.stars.current());
+                return (
+                  (yield* star()) <=
+                  (yield* ControlRoomRatingView.stars.current())
+                );
               },
               () => '★',
               () => '☆',
@@ -114,4 +132,4 @@ export const Rating = craftComponent(
       ),
       small({ class: example.hint }, ControlRoomRatingView.stars.summary),
     ]),
-);
+).pipe(withProviders([provideControlRoomRatingView()]));

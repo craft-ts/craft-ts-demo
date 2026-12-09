@@ -8,8 +8,8 @@ import {
   pre,
   withComponentProviders,
   type Input,
-  isCraftDebugReplayLaunch,
 } from '@craft-ts/component';
+import { isCraftDebugReplayLaunch } from '@craft-ts/ai';
 import {
   craftService,
   craftMethod,
@@ -51,12 +51,10 @@ export const { GlobalQueryView, provideGlobalQueryView } = craftService(
           { enabled: !isCraftDebugReplayLaunch() },
         ),
         function* ({ resource }) {
-          return {
-            hasUser: yield* craftComputed('hasUser', () => resource.hasValue()),
-            userValueJson: yield* craftComputed('userValueJson', function* () {
-              return JSON.stringify(yield* resource.value(), null, 2);
-            }),
-          };
+          yield* craftComputed('hasUser', () => resource.hasValue());
+          yield* craftComputed('userValueJson', function* () {
+            return JSON.stringify(yield* resource.value(), null, 2);
+          });
         },
       ),
     );
@@ -72,7 +70,6 @@ export const { GlobalQueryView, provideGlobalQueryView } = craftService(
 
 const GlobalQuery = craftComponent(
   'GlobalQuery',
-  {},
   (_inputs: { readonly userId: Input<string> }) =>
     div({ class: example.card }, [
       heading({ class: example.title }, 'User query'),
@@ -105,7 +102,8 @@ const GlobalQuery = craftComponent(
         button(
           'GoToPreviousUser',
           {
-            class: buttonUi.root, 'data-variant': 'secondary',
+            class: buttonUi.root,
+            'data-variant': 'secondary',
             type: 'button',
             click: function* () {
               (yield* GlobalQueryView()).navigatePrevious();
