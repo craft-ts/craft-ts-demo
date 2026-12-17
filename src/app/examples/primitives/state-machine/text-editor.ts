@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   heading,
   input,
@@ -11,6 +10,7 @@ import {
   span,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
   craftComputed,
   craftStateMachine,
@@ -165,7 +165,7 @@ const TextEditorStateMachine = craftComponent('TextEditorStateMachine', () =>
               type: 'text',
               value: editing.text.value,
               input: function* (event) {
-                yield* editing.text.change(event.target.value);
+                yield* editing.text.change(event.currentTarget.value);
               },
             }),
             div({ class: example.row }, [
@@ -194,7 +194,7 @@ const TextEditorStateMachine = craftComponent('TextEditorStateMachine', () =>
       },
     ),
   ]),
-).pipe(withProviders([provideTextEditorStateMachineView()]));
+).pipe(withProviders(() => [provideTextEditorStateMachineView()]));
 
 function labelText(text: string) {
   return span({ class: editor.label }, text);

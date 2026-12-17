@@ -6,10 +6,10 @@ import {
   ifNode,
   safeResourceUrl,
   span,
-  withComponentProviders,
   type Input,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftService,
   injectCraftViewTransition,
@@ -112,10 +112,6 @@ const ViewTransitionsSkeletonComponent = craftComponent(
       ]),
     ]),
   ],
-).pipe(
-  withComponentProviders(({ photoId }) => [
-    providePhotoSkeletonView({ photoId }),
-  ]),
-);
+).pipe(withProviders(({ photoId }) => [providePhotoSkeletonView({ photoId })]));
 
 export default ViewTransitionsSkeletonComponent;

@@ -11,7 +11,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   fieldControl,
   fieldErrorNode,
@@ -23,6 +22,7 @@ import {
   p,
 } from '@craft-ts/component';
 import {
+  withProviders,
   CraftFieldDirective,
   cEmail,
   craftService,
@@ -164,6 +164,6 @@ const EffectAuthLogin = craftComponent('EffectAuthLogin', () =>
       },
     }),
   ),
-).pipe(withProviders([provideEffectAuthLoginView()]));
+).pipe(withProviders(() => [provideEffectAuthLoginView()]));
 
 export default EffectAuthLogin;

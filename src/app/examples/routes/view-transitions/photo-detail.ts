@@ -6,11 +6,11 @@ import {
   ifNode,
   p,
   span,
-  withComponentProviders,
   type Input,
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftService,
   CraftRouterLink,
@@ -114,10 +114,6 @@ const ViewTransitionsDetailComponent = craftComponent(
       () => p(PhotoDetailView.noPhotoMessage),
     ),
   ],
-).pipe(
-  withComponentProviders(({ photoId }) => [
-    providePhotoDetailView({ photoId }),
-  ]),
-);
+).pipe(withProviders(({ photoId }) => [providePhotoDetailView({ photoId })]));
 
 export default ViewTransitionsDetailComponent;

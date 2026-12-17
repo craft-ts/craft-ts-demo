@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   main,
@@ -18,9 +17,10 @@ import {
   tbody,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
   insertQueryPipe,
-  insertStoragePersister,
+  insertQueryCache,
   craftUnique,
   insertPaginationPlaceholderData,
   insertReactOnMutation,
@@ -32,7 +32,6 @@ import {
 import { paginationQueryParams } from '../../../query-params.utils';
 import { StatusComponent } from '../../../ui/status.component';
 import { ApiService, type User } from './api.service';
-import { eventValue } from '../../../event-value';
 import { example } from '../../shared/example.style';
 import { buttonUi } from '@craft-ts/ui/style';
 
@@ -75,7 +74,7 @@ export const { GranularMutationView, provideGranularMutationView } =
           },
         },
         insertQueryPipe(
-          insertStoragePersister(
+          insertQueryCache(
             craftUnique({
               storeName: 'demo-app',
               key: 'granular',
@@ -195,9 +194,9 @@ const GranularMutation = craftComponent('GranularMutation', () =>
                     (yield* GranularMutationView.pagination()).pageSize,
                   );
                 },
-                change: function* (event: Event) {
+                change: function* (event) {
                   yield* GranularMutationView.pagination.updatePageSize(
-                    Number(eventValue(event)),
+                    Number(event.currentTarget.value),
                   );
                 },
               },
@@ -248,6 +247,6 @@ const GranularMutation = craftComponent('GranularMutation', () =>
       ]),
     ]),
   ]),
-).pipe(withProviders([provideGranularMutationView()]));
+).pipe(withProviders(() => [provideGranularMutationView()]));
 
 export default GranularMutation;

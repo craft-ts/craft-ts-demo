@@ -6,15 +6,15 @@ import {
   ifNode,
   p,
   pre,
-  withComponentProviders,
   type Input,
 } from '@craft-ts/component';
 import { isCraftDebugReplayLaunch } from '@craft-ts/ai';
 import {
+  withProviders,
   craftService,
   craftMethod,
   insertQueryPipe,
-  insertStoragePersister,
+  insertQueryCache,
   craftUnique,
   query,
   craftComputed,
@@ -43,7 +43,7 @@ export const { GlobalQueryView, provideGlobalQueryView } = craftService(
         },
       },
       insertQueryPipe(
-        insertStoragePersister(
+        insertQueryCache(
           craftUnique({
             storeName: 'demo-app',
             key: 'user-query',
@@ -125,8 +125,6 @@ const GlobalQuery = craftComponent(
         ),
       ]),
     ]),
-).pipe(
-  withComponentProviders(({ userId }) => [provideGlobalQueryView({ userId })]),
-);
+).pipe(withProviders(({ userId }) => [provideGlobalQueryView({ userId })]));
 
 export default GlobalQuery;

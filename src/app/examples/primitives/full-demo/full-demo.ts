@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   fieldErrorNode,
   forNode,
@@ -14,6 +13,7 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
   cRequired,
   CraftFieldDirective,
@@ -171,6 +171,6 @@ const FullDemo = craftComponent('FullDemo', () =>
       ),
     ),
   ]),
-).pipe(withProviders([provideFullDemoView()]));
+).pipe(withProviders(() => [provideFullDemoView()]));
 
 export default FullDemo;

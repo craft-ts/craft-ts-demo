@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   p,
@@ -10,6 +9,7 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftRegisterFor,
   craftService,
@@ -69,7 +69,7 @@ const CounterChild = craftComponent('CounterChild', () =>
       ),
     ]),
   ]),
-).pipe(withProviders([provideCounterChildView(), provideCounter()]));
+).pipe(withProviders(() => [provideCounterChildView(), provideCounter()]));
 
 // The component itself exposes no instance any more: what the parent wants to
 // reach is the counter each child provides, so the registration is on the
@@ -193,7 +193,7 @@ const RegisterForDemo = craftComponent('RegisterForDemo', () =>
     ),
   ]),
 ).pipe(
-  withProviders([
+  withProviders(() => [
     provideRegisterForDemoView(),
     provideRegisterForCounterChild(),
     provideRegisterForCounter(),

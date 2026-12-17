@@ -14,8 +14,9 @@ import {
   heading,
   headingSection,
 } from '@craft-ts/component';
-import { craftComponent, withProviders } from '@craft-ts/component';
+import { craftComponent } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
   state,
   craftExpose,
@@ -220,4 +221,4 @@ export const contentProjectionDemo = craftComponent(
         ),
       ]),
     ]),
-).pipe(withProviders([provideContentProjectionDemoView()]));
+).pipe(withProviders(() => [provideContentProjectionDemoView()]));

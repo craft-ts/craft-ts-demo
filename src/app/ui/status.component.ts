@@ -1,10 +1,5 @@
-import {
-  craftComponent,
-  span,
-  withComponentProviders,
-  type Input,
-} from '@craft-ts/component';
-import { type CraftResourceStatus } from '@craft-ts/core';
+import { craftComponent, span, type Input } from '@craft-ts/component';
+import { withProviders, type CraftResourceStatus } from '@craft-ts/core';
 import { status as styles } from './status.style';
 import { StatusView, provideStatusView } from './status-view';
 
@@ -35,6 +30,6 @@ export const StatusComponent = craftComponent(
         StatusView.statusLabel,
       ),
     ]),
-).pipe(withComponentProviders(({ status }) => [provideStatusView({ status })]));
+).pipe(withProviders(({ status }) => [provideStatusView({ status })]));
 
 export type StatusComponent = typeof StatusComponent;

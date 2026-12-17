@@ -10,11 +10,10 @@ import {
   section,
   span,
   ul,
-  withComponentProviders,
   type Input,
 } from '@craft-ts/component';
-import { eventValue } from '../../../event-value';
 import {
+  withProviders,
   craftService,
   craftComputed,
   craftStateMachine,
@@ -197,7 +196,7 @@ const TaskRow = craftComponent(
           return yield* machine.note();
         },
         *input(event) {
-          yield* (yield* TaskRowView()).machine.setNote(eventValue(event));
+          yield* (yield* TaskRowView()).machine.setNote(event.currentTarget.value);
         },
       }),
 
@@ -281,7 +280,7 @@ const TaskRow = craftComponent(
         }),
       ]),
     ]),
-).pipe(withComponentProviders(({ task }) => [provideTaskRowView({ task })]));
+).pipe(withProviders(({ task }) => [provideTaskRowView({ task })]));
 
 const TaskBoardStateMachineList = craftComponent(
   'TaskBoardStateMachineList',

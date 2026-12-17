@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   fieldControl,
   fieldErrorNode,
@@ -13,6 +12,7 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
   cEmail,
   cMinLength,
@@ -166,6 +166,6 @@ const LoginFormComponent = craftComponent('LoginFormComponent', () =>
       },
     }),
   ),
-).pipe(withProviders([provideLoginFormView()]));
+).pipe(withProviders(() => [provideLoginFormView()]));
 
 export default LoginFormComponent;

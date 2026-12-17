@@ -1,6 +1,5 @@
 import {
   craftComponent,
-  withProviders,
   div,
   h,
   ifNode,
@@ -10,6 +9,7 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftGen,
   craftService,
@@ -22,7 +22,6 @@ import {
   craftPrivate,
   craftMethod,
 } from '@craft-ts/core';
-import { eventValue } from '../../event-value';
 import { example } from '../shared/example.style';
 
 type User = { id: string; name: string; email: string };
@@ -107,9 +106,9 @@ const CraftServiceUserDetailComponent = craftComponent(
             class: example.select,
             'aria-label': 'User',
             value: CraftServiceUserDetailView.userId,
-            *change(event: Event) {
+            *change(event) {
               yield* CraftServiceUserDetailView.userId.selectUser(
-                eventValue(event),
+                event.currentTarget.value,
               );
             },
           },
@@ -162,6 +161,6 @@ const CraftServiceUserDetailComponent = craftComponent(
         ),
       ]),
     ]),
-).pipe(withProviders([provideCraftServiceUserDetailView()]));
+).pipe(withProviders(() => [provideCraftServiceUserDetailView()]));
 
 export default CraftServiceUserDetailComponent;

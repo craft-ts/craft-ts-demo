@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   ifNode,
@@ -12,13 +11,13 @@ import {
   type Input,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftMethod,
   craftService,
   state,
 } from '@craft-ts/core';
 import { buttonUi } from '@craft-ts/ui/style';
-import { eventValue } from '../../../event-value';
 import { example } from '../../shared/example.style';
 import { controlRoom } from './control-room.style';
 import { ControlRoomView } from './control-room-view.service';
@@ -59,7 +58,7 @@ export const TextField = craftComponent(
           placeholder: inputs.hint,
           value: ControlRoomTextFieldView.text,
           input: function* (event) {
-            yield* ControlRoomTextFieldView['writeText'](eventValue(event));
+            yield* ControlRoomTextFieldView['writeText'](event.currentTarget.value);
           },
         }),
       ]),
@@ -68,7 +67,7 @@ export const TextField = craftComponent(
         small({ class: example.text, 'data-exampleText': 'error' }, 'Too long'),
       ),
     ]),
-).pipe(withProviders([provideControlRoomTextFieldView()]));
+).pipe(withProviders(() => [provideControlRoomTextFieldView()]));
 
 // -- Rating -----------------------------------------------------------------
 
@@ -132,4 +131,4 @@ export const Rating = craftComponent(
       ),
       small({ class: example.hint }, ControlRoomRatingView.stars.summary),
     ]),
-).pipe(withProviders([provideControlRoomRatingView()]));
+).pipe(withProviders(() => [provideControlRoomRatingView()]));

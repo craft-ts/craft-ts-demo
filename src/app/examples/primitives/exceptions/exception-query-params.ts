@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   ifNode,
   p,
@@ -10,6 +9,7 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
   craftMethod,
   CraftRouter,
@@ -128,6 +128,6 @@ const ExceptionQueryParamsComponent = craftComponent(
         () => p([strong('Exception: '), 'none']),
       ),
     ]),
-).pipe(withProviders([provideExceptionQueryParamsView()]));
+).pipe(withProviders(() => [provideExceptionQueryParamsView()]));
 
 export default ExceptionQueryParamsComponent;

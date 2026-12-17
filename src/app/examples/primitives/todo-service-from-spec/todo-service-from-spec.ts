@@ -5,6 +5,7 @@ import {
   cMinLength,
   cRequired,
   cValidate,
+  craftException,
   insertForm,
   insertFormAttributes,
   insertFormSubmit,
@@ -14,7 +15,7 @@ import {
   insertReactOnQuery,
   insertReactOnMutation,
   insertSelectFormTree,
-  insertStoragePersister,
+  insertQueryCache,
   mutation,
   query,
   insertStatePipe,
@@ -61,9 +62,9 @@ export const { TodoService, provideTodoService } = craftService(
         },
       },
       insertQueryPipe(
-        insertStoragePersister(
+        insertQueryCache(
           craftUnique({ storeName: 'todo-example', key: 'server-todos' }),
-          { staleTime: 30_000, cacheTime: 5 * 60_000 },
+          { staleTime: 30_000, keepStoredFor: 5 * 60_000 },
         ),
         insertReactOnMutation(updateTodos, {
           optimisticUpdate: ({ mutationParams }) => [...mutationParams],
@@ -83,7 +84,11 @@ export const { TodoService, provideTodoService } = craftService(
               cValidate({
                 name: 'todoListNotEmpty',
                 validWhen: () => field.value().length > 0,
-                exception: 'Add at least one todo.',
+                exception: () =>
+                  craftException(
+                    { _tag: 'EmptyTodoList' },
+                    { message: 'Add at least one todo.' },
+                  ),
               }),
               cValidate({
                 name: 'todoTitlesUnique',
@@ -93,7 +98,11 @@ export const { TodoService, provideTodoService } = craftService(
                     .map((todo) => todo.title.trim().toLocaleLowerCase());
                   return new Set(titles).size === titles.length;
                 },
-                exception: 'Todo titles must be unique.',
+                exception: () =>
+                  craftException(
+                    { _tag: 'DuplicateTodoTitles' },
+                    { message: 'Todo titles must be unique.' },
+                  ),
               }),
             ],
           })),
@@ -115,7 +124,7 @@ export const { TodoService, provideTodoService } = craftService(
           update: ({ queryValue, insertions }) =>
             insertions.form.reset(queryValue),
         }),
-        insertStoragePersister(
+        insertQueryCache(
           craftUnique({ storeName: 'todo-example', key: 'todo-form-draft' }),
         ),
       ),

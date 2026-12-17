@@ -23,7 +23,6 @@
  */
 import {
   craftComponent,
-  withProviders,
   div,
   p,
   section,
@@ -31,6 +30,7 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftService,
   state,
@@ -209,6 +209,6 @@ export const designSystemDemo = craftComponent('designSystemDemo', () =>
       ]),
     ],
   ),
-).pipe(withProviders([provideDesignSystemDemoView()]));
+).pipe(withProviders(() => [provideDesignSystemDemoView()]));
 
 export default designSystemDemo;

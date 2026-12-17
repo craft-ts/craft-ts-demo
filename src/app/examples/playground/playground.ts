@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   ifNode,
@@ -11,6 +10,7 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftGen,
   craftMethod,
@@ -212,7 +212,7 @@ const PlaygroundComponent = craftComponent('PlaygroundComponent', () =>
         placeholder: 'New todo title…',
         value: PlaygroundView.titleInput,
         *input(event) {
-          yield* PlaygroundView.titleInput.setTitle(event.target.value);
+          yield* PlaygroundView.titleInput.setTitle(event.currentTarget.value);
         },
         *keydown(event) {
           if (event.key === 'Enter') yield* PlaygroundView.add();
@@ -289,6 +289,6 @@ const PlaygroundComponent = craftComponent('PlaygroundComponent', () =>
       ),
     ),
   ]),
-).pipe(withProviders([providePlaygroundView()]));
+).pipe(withProviders(() => [providePlaygroundView()]));
 
 export default PlaygroundComponent;

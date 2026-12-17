@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   option,
@@ -15,19 +14,19 @@ import {
   tbody,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
   craftMethod,
   craftExpose,
   insertPaginationPlaceholderData,
   insertQueryPipe,
-  insertStoragePersister,
+  insertQueryCache,
   craftUnique,
   query,
 } from '@craft-ts/core';
 import { RoutePaginationQueryParams } from './qp-list-with-pagination.route';
 import { StatusComponent } from '../../../ui/status.component';
 import { ApiService, type User } from './api.service';
-import { eventValue } from '../../../event-value';
 import { example } from '../../shared/example.style';
 import { buttonUi } from '@craft-ts/ui/style';
 
@@ -48,7 +47,7 @@ export const { QpListWithPaginationView, provideQpListWithPaginationView } =
           },
         },
         insertQueryPipe(
-          insertStoragePersister(
+          insertQueryCache(
             craftUnique({
               storeName: 'demo-app',
               key: 'route-list-with-pagination',
@@ -57,8 +56,7 @@ export const { QpListWithPaginationView, provideQpListWithPaginationView } =
           insertPaginationPlaceholderData({ initialValue: Array<User>() }),
         ),
       );
-      yield* craftMethod('updatePageSize', function* (event: Event) {
-        const value = eventValue(event);
+      yield* craftMethod('updatePageSize', function* (value: string) {
         yield* pagination.updatePageSize(Number(value));
       });
     },
@@ -105,7 +103,11 @@ const QpListWithPagination = craftComponent('QpListWithPagination', () =>
           class: example.pageSize,
           'aria-label': 'Page size',
           value: QpListWithPaginationView.pagination.pageSize,
-          change: QpListWithPaginationView.updatePageSize,
+          *change(event) {
+            yield* QpListWithPaginationView.updatePageSize(
+              event.currentTarget.value,
+            );
+          },
         },
         [2, 4, 8, 16].map((size) => option({ value: size }, size)),
       ),
@@ -135,6 +137,6 @@ const QpListWithPagination = craftComponent('QpListWithPagination', () =>
       ),
     ]),
   ]),
-).pipe(withProviders([provideQpListWithPaginationView()]));
+).pipe(withProviders(() => [provideQpListWithPaginationView()]));
 
 export default QpListWithPagination;

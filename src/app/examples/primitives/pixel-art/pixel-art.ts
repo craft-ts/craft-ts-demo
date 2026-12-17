@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   scheduleFor,
@@ -12,8 +11,9 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
-  insertStoragePersister,
+  insertQueryCache,
   craftUnique,
   insertSelect,
   insertStatePipe,
@@ -57,7 +57,7 @@ export const { PixelArtView, providePixelArtView } = craftService(
             update(() => ({ activeColor })),
           );
         },
-        insertStoragePersister(
+        insertQueryCache(
           craftUnique({
             key: 'pixel-art-ui-state',
             storeName: 'pixel-art-ui',
@@ -73,7 +73,7 @@ export const { PixelArtView, providePixelArtView } = craftService(
         paintCount: 0,
       })),
       insertStatePipe(
-        insertStoragePersister(
+        insertQueryCache(
           craftUnique({
             key: 'pixel-art-cells-state',
             storeName: 'pixel-art-cells',
@@ -199,6 +199,6 @@ const PixelArt = craftComponent('PixelArt', () =>
       ),
     ),
   ]),
-).pipe(withProviders([providePixelArtView()]));
+).pipe(withProviders(() => [providePixelArtView()]));
 
 export default PixelArt;

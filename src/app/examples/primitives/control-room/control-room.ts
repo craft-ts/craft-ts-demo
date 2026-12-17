@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   header,
   heading,
@@ -9,6 +8,7 @@ import {
   p,
   sealComponent,
 } from '@craft-ts/component';
+import { withProviders } from '@craft-ts/core';
 import { example } from '../../shared/example.style';
 import { controlRoom } from './control-room.style';
 import { buttonUi } from '@craft-ts/ui/style';
@@ -83,7 +83,7 @@ const ControlRoom = craftComponent('ControlRoom', () =>
       ),
     ),
   ]),
-).pipe(withProviders([provideControlRoomView()]));
+).pipe(withProviders(() => [provideControlRoomView()]));
 
 // The route registry verifies many lazy demo components together: the route
 // gets the sealed component, which keeps its DI contract (the route proof

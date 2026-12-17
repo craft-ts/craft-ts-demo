@@ -1,12 +1,6 @@
+import { button, craftComponent, div, p, heading } from '@craft-ts/component';
 import {
-  button,
-  craftComponent,
   withProviders,
-  div,
-  p,
-  heading,
-} from '@craft-ts/component';
-import {
   craftService,
   craftMethod,
   craftComputed,
@@ -66,4 +60,4 @@ export const MyRouteLoadErrorScreen = craftComponent(
         ),
       ]),
     ]),
-).pipe(withProviders([provideMyRouteLoadErrorScreenView()]));
+).pipe(withProviders(() => [provideMyRouteLoadErrorScreenView()]));

@@ -6,13 +6,13 @@ import {
   button,
   content,
   craftComponent,
-  withProviders,
   div,
   heading,
   p,
   section,
   span,
 } from '@craft-ts/component';
+import { withProviders } from '@craft-ts/core';
 import { example } from '../shared/example.style';
 import { gallery } from './herbier-gallery.style';
 import {
@@ -273,4 +273,4 @@ export const HerbierGallery = craftComponent('HerbierGallery', function* () {
     ),
     DocToastRegion({}),
   ]);
-}).pipe(withProviders([provideDocToastQueue()]));
+}).pipe(withProviders(() => [provideDocToastQueue()]));

@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   ifNode,
@@ -9,6 +8,7 @@ import {
   type Input,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftMethod,
   craftService,
@@ -68,7 +68,7 @@ export const Disclosure = craftComponent(
         p({ class: example.text, 'data-exampleText': 'muted' }, inputs.body),
       ),
     ]),
-).pipe(withProviders([provideControlRoomDisclosureView()]));
+).pipe(withProviders(() => [provideControlRoomDisclosureView()]));
 
 // -- Tabs: the active panel mounts its own instruments ----------------------
 
@@ -149,4 +149,4 @@ export const Tabs = craftComponent('Tabs', () =>
       ]),
     ),
   ]),
-).pipe(withProviders([provideControlRoomTabsView()]));
+).pipe(withProviders(() => [provideControlRoomTabsView()]));

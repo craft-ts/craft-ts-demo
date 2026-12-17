@@ -13,7 +13,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   heading,
@@ -23,6 +22,7 @@ import {
   span,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   CraftRandomRuntime,
   craftService,
@@ -160,6 +160,6 @@ const EffectCanvasArt = craftComponent('EffectCanvasArt', () =>
       ]),
     ]),
   ]),
-).pipe(withProviders([provideEffectCanvasArtView()]));
+).pipe(withProviders(() => [provideEffectCanvasArtView()]));
 
 export default EffectCanvasArt;

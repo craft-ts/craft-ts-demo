@@ -5,10 +5,10 @@ import {
   small,
   span,
   strong,
-  withComponentProviders,
   type Input,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftMethod,
   craftService,
@@ -151,7 +151,7 @@ export const Gauge = craftComponent(
       ],
     ),
 ).pipe(
-  withComponentProviders(({ kind, start, max }) => [
+  withProviders(({ kind, start, max }) => [
     provideControlRoomGaugeView({ kind, start, max }),
   ]),
 );

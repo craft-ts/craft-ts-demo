@@ -1,8 +1,6 @@
-import { eventValue } from '../../../event-value';
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   heading,
   ifNode,
@@ -13,6 +11,7 @@ import {
   span,
 } from '@craft-ts/component';
 import {
+  withProviders,
   afterRecomputation,
   craftComputed,
   craftService,
@@ -104,8 +103,11 @@ export const {
           },
           insertQueryPipe(
             insertReactOnMutation(saveProfile, {
-              optimisticUpdate: ({ mutationParams }) => mutationParams,
-              update: ({ mutationParams }) => mutationParams,
+              // The same fallback as the mutation's method: its params are
+              // typed before the first save request, hence `undefined`.
+              optimisticUpdate: ({ mutationParams }) =>
+                mutationParams ?? INITIAL_PROFILE,
+              update: ({ mutationParams }) => mutationParams ?? INITIAL_PROFILE,
               reload: { onMutationException: true },
             }),
             function* ({ resource }) {
@@ -405,7 +407,7 @@ const ProfileEditorStateMachine = craftComponent(
                     value: ProfileEditorStateMachineView.machine.draftName,
                     *input(event) {
                       yield* ProfileEditorStateMachineView.machine.setName(
-                        eventValue(event),
+                        event.currentTarget.value,
                       );
                     },
                   }),
@@ -424,7 +426,7 @@ const ProfileEditorStateMachine = craftComponent(
                     value: ProfileEditorStateMachineView.machine.draftEmail,
                     *input(event) {
                       yield* ProfileEditorStateMachineView.machine.setEmail(
-                        eventValue(event),
+                        event.currentTarget.value,
                       );
                     },
                   }),
@@ -510,6 +512,6 @@ const ProfileEditorStateMachine = craftComponent(
         ),
       ]),
     ]),
-).pipe(withProviders([provideProfileEditorStateMachineView()]));
+).pipe(withProviders(() => [provideProfileEditorStateMachineView()]));
 
 export default ProfileEditorStateMachine;

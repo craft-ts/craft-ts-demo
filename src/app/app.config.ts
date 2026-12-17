@@ -39,10 +39,12 @@ import {
   type RouteExceptionComponentCheckedDI,
   craftException,
   craftRouteTarget,
+  provideCraftSecurityPolicy,
+  withProviders,
 } from '@craft-ts/core';
 import { provideCraftDevToolsHook } from '@craft-ts/core/devtools';
 import { App } from './app';
-import { demoRoutes } from './app.routes';
+import { demoRouteList } from './app.routes';
 import { provideMcpExperimentation } from './function-registry-entry';
 // Log forwarding imports disabled for the target demo.
 import { MyGlobalErrorScreen } from './my-global-error-screen';
@@ -106,7 +108,8 @@ export const appConfig = craftAppConfig({
   appStart: {
     AppStartLog,
   },
-  providers: [
+}).pipe(
+  withProviders(() => [
     ...developmentProviders,
     provideGlobalPersisterHandlerService(),
     provideLocalStoragePersister(),
@@ -117,12 +120,15 @@ export const appConfig = craftAppConfig({
     provideStorageService(function* () {
       return yield* SessionStorageService();
     }),
+    provideCraftSecurityPolicy({
+      dom: { allowedResourceOrigins: ['https://covers.openlibrary.org'] },
+    }),
     provideCraftRootComponent(App),
     provideCraftGlobalErrorComponent(MyGlobalErrorScreen),
     provideCraftRouteLoadErrorComponent(MyRouteLoadErrorScreen),
     // Routing + non-blocking outlet config in one provider.
     provideCraftRouter(
-      demoRoutes.toRoutes(),
+      demoRouteList,
       // Outlet-driven View Transitions: unlike Angular's withViewTransitions()
       // (which brackets only the synchronous URL commit), the CraftRouterOutlet
       // drives document.startViewTransition() around its OWN swaps, so the
@@ -166,8 +172,8 @@ export const appConfig = craftAppConfig({
       },
     ),
     provideCorrelationIdTracking(),
-  ],
-});
+  ]),
+);
 
 function isLoopbackUrl(value: string): boolean {
   try {

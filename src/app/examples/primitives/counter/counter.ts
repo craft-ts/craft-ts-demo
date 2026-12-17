@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   heading,
   ifNode,
@@ -10,6 +9,7 @@ import {
   span,
 } from '@craft-ts/component';
 import {
+  withProviders,
   afterRecomputation,
   craftMethod,
   craftService,
@@ -146,6 +146,6 @@ const Counter = craftComponent('Counter', () =>
       ]),
     ]),
   ]),
-).pipe(withProviders([provideCounterView()]));
+).pipe(withProviders(() => [provideCounterView()]));
 
 export default Counter;

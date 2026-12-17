@@ -2,7 +2,6 @@ import {
   a,
   button,
   craftComponent,
-  withProviders,
   CraftRouterOutlet,
   div,
   eventAction,
@@ -16,7 +15,8 @@ import {
   strong,
 } from '@craft-ts/component';
 import {
-  BrowserLocation,
+  withProviders,
+  BrowserLocationService,
   BrowserWindow,
   craftComputed,
   craftMethod,
@@ -258,13 +258,16 @@ export const { AppView, provideAppView } = craftService(
         return (yield* open()) ? 'Close examples' : 'Browse examples';
       });
     });
+    // The location adapter is injected by the service, as the rule
+    // no-imperative-storage-in-craft-method asks, and the method only uses it.
+    const location = yield* BrowserLocationService();
     yield* craftMethod('clearCache', function* () {
       yield* GlobalPersisterHandlerService.clearAllCache();
       // This button is an explicit development reset action; reload so every
       // demo resource starts from the cleared cache. The session recorder
       // captures this intentional alert and the replay bridge simulates it.
       yield* BrowserWindow.alert('Cache cleared! The page will reload.');
-      yield* BrowserLocation.reload();
+      location.reload();
     });
   },
 );
@@ -408,7 +411,7 @@ export const App = craftComponent('App', () =>
     ]),
   ]),
 ).pipe(
-  withProviders([
+  withProviders(() => [
     provideAppView(),
     provideDocModeView(),
     provideDocSeasonView(),

@@ -1,15 +1,11 @@
 import {
   assertExhaustiveRouteExceptions,
-  craftException,
-  craftExceptionHandler,
-  craftGen,
   craftRoutes,
   craftRouteTarget,
   craftService,
   query,
   craftRoute,
   craftSleep,
-  craftUntilSettled,
   viewTransitionPayload,
   type CanRun,
   type ComponentDepsOf,
@@ -32,9 +28,9 @@ import PhotoSkeleton from './photo-skeleton';
 // collections are not folded into the parent `app.routes` cascade DI budget,
 // which is already at TypeScript's instantiation-depth ceiling.
 
-// Deliberately slow (~3s) access check used to test how the view transition
+// Deliberately slow (~3s) access query used to test how the view transition
 // renders against the NON-BLOCKING outlet: the URL commits immediately, the
-// detail hero only mounts once this guard settles, so the shared-element morph
+// detail hero only mounts once this query settles, so the shared-element morph
 // can't capture a hero that isn't in the DOM yet — instead you see the pending
 // UI. Cached global query, so the FIRST detail visit is slow and a revisit is
 // instant; use the Clear cache button to replay the pending state.
@@ -51,15 +47,6 @@ const { ViewTransitionAccess } = craftService(
   },
 );
 
-const slowDetailGuard = craftGen(function* () {
-  const accessRef = (yield* ViewTransitionAccess()).viewTransitionAccess;
-  const access = yield* craftUntilSettled(accessRef);
-  // Always allowed here — the `craftException` branch only exists so the guard
-  // carries a typed exception code (a guard with no exception branch collapses
-  // `craftRoute()`'s `Def` inference). `handleExceptions` routes it after commit.
-  return access.allowed ? access : craftException({ _tag: 'DENIED' });
-});
-
 export const { viewTransitionsRoutes } = craftRoutes('viewTransitions', [
   {
     path: '',
@@ -72,12 +59,10 @@ export const { viewTransitionsRoutes } = craftRoutes('viewTransitions', [
   craftRoute(
     ':photoId',
     {
-      ...loadCraftComponent(
-        ({ withRetry }) =>
-          withRetry(import('./photo-detail')).then(
-            ({ default: component }) => component,
-          ),
-        [provideCraftPendingComponent(PhotoSkeleton)],
+      ...loadCraftComponent(({ withRetry }) =>
+        withRetry(import('./photo-detail')).then(
+          ({ default: component }) => component,
+        ),
       ),
       // The route DECLARES the shared-element payload shape (mirrors how
       // `queryParams` declares query-params shape): every link/navigation must pass
@@ -88,20 +73,16 @@ export const { viewTransitionsRoutes } = craftRoutes('viewTransitions', [
         image: string | null;
       }>(),
       pendingComponent: craftRouteTarget(PhotoSkeleton),
-      // `resolve` is intentionally handled by CraftRouterOutlet after the URL
+      // `holdUntil` is intentionally handled by CraftRouterOutlet after the URL
       // commits: a blocking guard would activate the route only once it
       // settled, leaving the pending component with no outlet to render into.
-      resolve: function* () {
-        return yield* slowDetailGuard();
+      // The route names the slow query; the access check cannot fail here, so
+      // the route declares no exception.
+      holdUntil: function* () {
+        return (yield* ViewTransitionAccess()).viewTransitionAccess;
       },
     },
-    {
-      // Exhaustive over canActivate ∪ canMatch ∪ resolve, enforced at the call site.
-      DENIED: craftExceptionHandler(function* ({ redirectUrl }) {
-        return redirectUrl('/view-transitions');
-      }),
-    },
-  ),
+  ).withProviders(() => [provideCraftPendingComponent(PhotoSkeleton)]),
   // Pin this lazy child collection to its mount path: the `loadChildren` slot of
   // the `view-transitions` route in `app.routes` only accepts a collection
   // branded for that exact path — a wrong placement is a compile error.
@@ -111,7 +92,7 @@ export const { viewTransitionsRoutes } = craftRoutes('viewTransitions', [
 assertExhaustiveRouteExceptions(viewTransitionsRoutes);
 
 // O(1) component DI checks for this lazy collection. They use the contracts
-// inferred directly from the SFCs without expanding the slow guard graph.
+// inferred directly from the SFCs without expanding the slow hold graph.
 type _CheckViewTransitionsGalleryDI = RouteCheckedDI<
   ComponentDepsOf<(typeof import('./gallery'))['default']>,
   'CraftRouter',

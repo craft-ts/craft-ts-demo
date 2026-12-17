@@ -1,13 +1,13 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   small,
   span,
   type Input,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftMethod,
   craftService,
@@ -127,4 +127,4 @@ export const Checklist = craftComponent(
       ]),
       small({ class: example.hint }, ControlRoomChecklistView.done.summary),
     ]),
-).pipe(withProviders([provideControlRoomChecklistView()]));
+).pipe(withProviders(() => [provideControlRoomChecklistView()]));

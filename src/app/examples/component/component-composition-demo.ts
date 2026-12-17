@@ -1,8 +1,8 @@
 import {
+  withProviders,
   abstract,
   craftException,
   craftService,
-  craftComputed,
   state,
   craftExpose,
   craftMethod,
@@ -13,7 +13,7 @@ import {
   craftComponent,
   p,
   section,
-  withProviders,
+  withDynamicProviders,
   heading,
   headingSection,
 } from '@craft-ts/component';
@@ -39,7 +39,7 @@ const restrictedContent = craftComponent('restrictedContent', () =>
   p({ class: componentUi.restricted }, function* () {
     return `Private data: ${yield* RestrictedContentView.value()}`;
   }),
-).pipe(withProviders([provideRestrictedContentView()]));
+);
 
 export const {
   ComponentCompositionDemoView,
@@ -47,16 +47,9 @@ export const {
 } = craftService(
   { name: 'componentCompositionDemoView', providedIn: 'toProvide' },
   function* () {
-    yield* state(
-      'canReadRestrictedData',
-      false,
-      function* ({ update, state: canRead }) {
-        yield* craftMethod('toggle', () => update((v) => !v));
-        yield* craftComputed('restriction', function* () {
-          return (yield* canRead()) ? 'accessible' : noAccess;
-        });
-      },
-    );
+    yield* state('canReadRestrictedData', false, function* ({ update }) {
+      yield* craftMethod('toggle', () => update((v) => !v));
+    });
 
     yield* state('lastHandledException', '', function* ({ set }) {
       yield* craftMethod('showNoAccessText', () =>
@@ -88,11 +81,17 @@ export const componentCompositionDemo = craftComponent(
       ),
       p(ComponentCompositionDemoView.lastHandledException),
       restrictedContent.pipe(
-        withProviders([
-          provideRestrictedData(
-            ComponentCompositionDemoView.canReadRestrictedData.restriction,
-          ),
-        ]),
+        withDynamicProviders(() => ({
+          when: ComponentCompositionDemoView.canReadRestrictedData,
+          then: () => [
+            provideRestrictedData(() => 'accessible'),
+            provideRestrictedContentView(),
+          ],
+          else: () => [
+            provideRestrictedData(() => noAccess),
+            provideRestrictedContentView(),
+          ],
+        })),
         catchTag.exhaustive({
           NO_ACCESS: function* () {
             yield* ComponentCompositionDemoView.lastHandledException.showNoAccessText();
@@ -101,4 +100,4 @@ export const componentCompositionDemo = craftComponent(
       )({}),
       headingSection([componentProvidersDemo()]),
     ]),
-).pipe(withProviders([provideComponentCompositionDemoView()]));
+).pipe(withProviders(() => [provideComponentCompositionDemoView()]));

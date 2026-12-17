@@ -11,7 +11,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   heading,
@@ -20,7 +19,12 @@ import {
   span,
   type Input,
 } from '@craft-ts/component';
-import { craftService, state, craftMethod } from '@craft-ts/core';
+import {
+  withProviders,
+  craftService,
+  state,
+  craftMethod,
+} from '@craft-ts/core';
 import { buttonUi } from '@craft-ts/ui/style';
 import { example } from '../shared/example.style';
 
@@ -92,7 +96,7 @@ const EffectCounterRow = craftComponent(
         'Remove',
       ),
     ]),
-).pipe(withProviders([provideEffectCounterRowView()]));
+).pipe(withProviders(() => [provideEffectCounterRowView()]));
 
 const EffectCounters = craftComponent('EffectCounters', () =>
   section({ class: example.page, 'data-testid': 'effect-counters' }, [
@@ -119,6 +123,6 @@ const EffectCounters = craftComponent('EffectCounters', () =>
       '+ Add Counter',
     ),
   ]),
-).pipe(withProviders([provideEffectCountersView()]));
+).pipe(withProviders(() => [provideEffectCountersView()]));
 
 export default EffectCounters;

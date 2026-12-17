@@ -7,12 +7,12 @@ import {
   input,
   p,
   pre,
-  withComponentProviders,
   type Input,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftService,
-  insertStoragePersister,
+  insertQueryCache,
   craftUnique,
   insertReactOnMutation,
   insertQueryPipe,
@@ -25,7 +25,6 @@ import {
 } from '@craft-ts/core';
 import { StatusComponent } from '../../../ui/status.component';
 import { ApiService, type User } from './api.service';
-import { eventValue } from '../../../event-value';
 import { example } from '../../shared/example.style';
 import { buttonUi } from '@craft-ts/ui/style';
 import { UserIdPathParams } from '../../shared/user-id-path-params';
@@ -61,7 +60,7 @@ export const { MutationDemoView, provideMutationDemoView } = craftService(
         preservePreviousValue: () => true,
       },
       insertQueryPipe(
-        insertStoragePersister(
+        insertQueryCache(
           craftUnique({
             storeName: 'demo-app',
             key: 'mutation',
@@ -138,7 +137,7 @@ const MutationDemoComponent = craftComponent(
           placeholder: 'New name',
           *input(event) {
             yield* (yield* MutationDemoView()).nameInput.setName(
-              eventValue(event),
+              event.currentTarget.value,
             );
           },
         }),
@@ -200,8 +199,6 @@ const MutationDemoComponent = craftComponent(
         ),
       ]),
     ]),
-).pipe(
-  withComponentProviders(({ userId }) => [provideMutationDemoView({ userId })]),
-);
+).pipe(withProviders(({ userId }) => [provideMutationDemoView({ userId })]));
 
 export default MutationDemoComponent;

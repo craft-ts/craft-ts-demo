@@ -16,7 +16,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   heading,
   input,
@@ -27,6 +26,7 @@ import {
   section,
 } from '@craft-ts/component';
 import {
+  withProviders,
   asyncProcess,
   catchTag,
   CRAFT_PROMISE_REJECTED_CODE,
@@ -74,13 +74,11 @@ type Phase =
   | { readonly phase: 'Cancelled'; readonly name: string }
   | { readonly phase: 'Failed'; readonly name: string };
 
-const noFile = (): File | undefined => undefined;
-
 export const { EffectFilePreviewView, provideEffectFilePreviewView } =
   craftService(
     { name: 'effectFilePreviewView', providedIn: 'toProvide' },
     function* () {
-      const file = yield* state('file', noFile(), function* ({ set }) {
+      const file = yield* state('file', undefined as File | undefined, function* ({ set }) {
         yield* craftMethod('choose', (event: Event) => set(eventFile(event)));
       });
 
@@ -167,6 +165,6 @@ const EffectFilePreview = craftComponent('EffectFilePreview', () =>
         ]),
     }),
   ]),
-).pipe(withProviders([provideEffectFilePreviewView()]));
+).pipe(withProviders(() => [provideEffectFilePreviewView()]));
 
 export default EffectFilePreview;

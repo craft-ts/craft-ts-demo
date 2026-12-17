@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   heading,
@@ -10,6 +9,7 @@ import {
   span,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftPipe,
   craftMethod,
@@ -191,6 +191,6 @@ const ReplayMethods = craftComponent('ReplayMethods', () =>
       ]),
     ]),
   ]),
-).pipe(withProviders([provideReplayMethodsView()]));
+).pipe(withProviders(() => [provideReplayMethodsView()]));
 
 export default ReplayMethods;

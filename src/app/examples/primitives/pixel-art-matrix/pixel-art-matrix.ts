@@ -1,7 +1,6 @@
 import {
   button,
   craftComponent,
-  withProviders,
   div,
   forNode,
   header,
@@ -10,6 +9,7 @@ import {
   heading,
 } from '@craft-ts/component';
 import {
+  withProviders,
   craftComputed,
   craftService,
   LONG_PRESS_DURATION_MS,
@@ -253,6 +253,6 @@ const PixelArtMatrix = craftComponent('PixelArtMatrix', () =>
       'Add row',
     ),
   ]),
-).pipe(withProviders([providePixelArtMatrixView()]));
+).pipe(withProviders(() => [providePixelArtMatrixView()]));
 
 export default PixelArtMatrix;

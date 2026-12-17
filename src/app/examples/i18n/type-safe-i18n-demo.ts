@@ -1,7 +1,6 @@
-import { craftExpose, craftService } from '@craft-ts/core';
+import { withProviders, craftExpose, craftService } from '@craft-ts/core';
 import {
   craftComponent,
-  withProviders,
   div,
   heading,
   label,
@@ -18,13 +17,12 @@ import {
   provideClientUnits,
 } from './i18n.service';
 import { I18n } from './i18n-runtime.service';
-import { eventValue } from '../../event-value';
 import { example } from '../shared/example.style';
 
 type DemoClientId = 'acme' | 'globex';
 
-function eventClientId(event: Event): DemoClientId {
-  return eventValue(event) === 'globex' ? 'globex' : 'acme';
+function clientIdOf(value: string): DemoClientId {
+  return value === 'globex' ? 'globex' : 'acme';
 }
 
 const ORDER_DATE = new Date('2026-08-25T14:30:00Z');
@@ -68,7 +66,11 @@ export const TypeSafeI18nDemo = craftComponent('TypeSafeI18nDemo', () =>
           id: 'i18n-language',
           value: TypeSafeI18nDemoView.language,
           'aria-label': 'Language',
-          change: TypeSafeI18nDemoView.language.change,
+          *change(event) {
+            yield* TypeSafeI18nDemoView.language.change(
+              event.currentTarget.value,
+            );
+          },
         },
         [
           option({ value: 'en-US' }, 'English'),
@@ -83,9 +85,9 @@ export const TypeSafeI18nDemo = craftComponent('TypeSafeI18nDemo', () =>
           id: 'i18n-client',
           value: TypeSafeI18nDemoView.clientCurrency.client,
           'aria-label': 'Client',
-          *change(event: Event) {
+          *change(event) {
             yield* TypeSafeI18nDemoView.clientCurrency.client.changeClient(
-              eventClientId(event),
+              clientIdOf(event.currentTarget.value),
             );
           },
         },
@@ -151,7 +153,7 @@ export const TypeSafeI18nDemo = craftComponent('TypeSafeI18nDemo', () =>
     ]),
   ]),
 ).pipe(
-  withProviders([
+  withProviders(() => [
     provideTypeSafeI18nDemoView(),
     provideClientCurrency(),
     provideClientUnits(),
