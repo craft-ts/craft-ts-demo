@@ -22,6 +22,8 @@ import {
   label,
   li,
   p,
+  asyncStateNode,
+  pendingNode,
   section,
   span,
   ul,
@@ -30,45 +32,39 @@ import {
   CraftFieldDirective,
   insertForm,
   withProviders,
-  afterRecomputation,
   craftComputed,
   craftService,
   craftSleep,
   CraftRouterLink,
   query,
+  settled,
   state,
-  craftExpose,
+  on$,
 } from '@craft-ts/core';
+import { toStream } from '@craft-ts/stream';
 import { buttonUi } from '@craft-ts/ui/style';
 import { example } from '../shared/example.style';
-import { EffectPeopleQueryParams } from './routing-people.route';
-import {
-  addSearchToHistory,
-  type Person,
-  searchPeople,
-} from './routing-domain';
+import { peopleQueryParams } from './routing-people.route';
+import { addSearchToHistory, searchPeople } from './routing-domain';
 
 const NO_SEARCHES: readonly string[] = [];
-const NO_PEOPLE: readonly Person[] = [];
 
 export const { EffectPeopleView, provideEffectPeopleView } = craftService(
   { name: 'effectPeopleView', providedIn: 'toProvide' },
   function* () {
-    const searchParams = yield* EffectPeopleQueryParams();
+    const searchParams = yield* peopleQueryParams();
 
     // What is typed in the box; the URL only changes on submit.
     yield* state('searchInput', '', insertForm());
     // The history follows the URL, not the submit button: a link or the back
-    // button that lands on a search counts as one too.
+    // button that lands on a search counts as one too. `toStream` rather than
+    // `toChanges`: the search the page opens on is one of them.
     yield* state(
       'searchHistory',
       NO_SEARCHES,
       function* ({ update, state: history }) {
-        yield* craftExpose(
-          'remember',
-          afterRecomputation(searchParams, ({ searchText }) =>
-            update((current) => addSearchToHistory(current, searchText)),
-          ),
+        yield* on$(toStream(searchParams), ({ searchText }) =>
+          update((current) => addSearchToHistory(current, searchText)),
         );
         yield* craftComputed('isNotEmpty', function* () {
           return (yield* history()).length > 0;
@@ -76,6 +72,7 @@ export const { EffectPeopleView, provideEffectPeopleView } = craftService(
       },
     );
 
+    // eslint-disable-next-line craft-ts/prefer-insert-entity-cache -- a search: the person page reads the fixture directly, not a query
     yield* query(
       'people',
       {
@@ -84,13 +81,12 @@ export const { EffectPeopleView, provideEffectPeopleView } = craftService(
           yield* craftSleep(300, { owner: 'people-search' });
           return searchPeople(params.searchText);
         },
-        defaultValue: NO_PEOPLE,
         preservePreviousValue: () => true,
       },
       function* ({ resource }) {
         yield* craftComputed('statusText', function* () {
           const { searchText } = yield* searchParams();
-          const found = ((yield* resource.value()) ?? NO_PEOPLE).length;
+          const found = (yield* settled(resource)).length;
           return searchText === ''
             ? 'Click on any person to view their details:'
             : `${found} ${found === 1 ? 'result' : 'results'} for “${searchText}”`;
@@ -112,7 +108,7 @@ const EffectPeople = craftComponent('EffectPeople', () =>
           event.preventDefault();
           // An abstract (route-provided) service has no property shortcuts
           // yet, so the handler yields it instead of the view republishing it.
-          yield* (yield* EffectPeopleQueryParams()).search(
+          yield* (yield* peopleQueryParams()).search(
             yield* EffectPeopleView.searchInput(),
           );
         },
@@ -145,38 +141,47 @@ const EffectPeople = craftComponent('EffectPeople', () =>
         ),
       ]),
     ),
-    p({ class: example.text }, EffectPeopleView.people.statusText),
-    ul(
-      { class: example.list },
-      forNode(
-        EffectPeopleView.people.value,
-        { track: (person) => person.id },
-        (person) =>
-          li(
-            { class: example.item },
-            a(
-              'person',
-              { class: example.itemTitle, href: '/effect-ui/people' },
-              [
-                span(function* () {
-                  return (yield* person()).name;
+    div([
+      p({ class: example.text }, EffectPeopleView.people.statusText),
+      ul(
+        { class: example.list },
+        forNode(
+          EffectPeopleView.people.settledValue,
+          {
+            track: (person) => person.id,
+            empty: () => li('No matching people'),
+          },
+          (person) =>
+            li(
+              { class: example.item },
+              a(
+                'person',
+                { class: example.itemTitle, href: '/effect-ui/people' },
+                [
+                  span(function* () {
+                    return (yield* person()).name;
+                  }),
+                  ' · ',
+                  span({ class: example.hint }, function* () {
+                    return (yield* person()).role;
+                  }),
+                ],
+              ).pipe(
+                CraftRouterLink(function* () {
+                  return {
+                    to: 'effect-ui/people/:personId',
+                    params: { personId: String((yield* person()).id) },
+                  };
                 }),
-                ' · ',
-                span({ class: example.hint }, function* () {
-                  return (yield* person()).role;
-                }),
-              ],
-            ).pipe(
-              CraftRouterLink(function* () {
-                return {
-                  to: 'effect-ui/people/:personId',
-                  params: { personId: String((yield* person()).id) },
-                };
-              }),
+              ),
             ),
-          ),
+        ),
       ),
-    ),
+    ]).pipe(pendingNode()),
+    asyncStateNode(EffectPeopleView.people, {
+      loading: () => p({ class: example.hint }, 'Loading people…'),
+      reloading: () => p({ class: example.hint }, 'Loading people…'),
+    }),
   ]),
 ).pipe(withProviders(() => [provideEffectPeopleView()]));
 

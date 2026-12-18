@@ -4,7 +4,6 @@ import {
   div,
   forNode,
   option,
-  pendingNode,
   select,
   span,
   heading,
@@ -24,7 +23,7 @@ import {
   craftUnique,
   query,
 } from '@craft-ts/core';
-import { RoutePaginationQueryParams } from './qp-list-with-pagination.route';
+import { routePaginationQueryParams } from './qp-list-with-pagination.route';
 import { StatusComponent } from '../../../ui/status.component';
 import { ApiService, type User } from './api.service';
 import { example } from '../../shared/example.style';
@@ -34,16 +33,16 @@ export const { QpListWithPaginationView, provideQpListWithPaginationView } =
   craftService(
     { name: 'qpListWithPaginationView', providedIn: 'toProvide' },
     function* () {
-      const pagination = yield* RoutePaginationQueryParams();
+      const pagination = yield* routePaginationQueryParams();
       yield* craftExpose('pagination', pagination);
-      const api = yield* ApiService();
+      // eslint-disable-next-line craft-ts/prefer-insert-entity-cache -- a page of a pagination: no other query reads one of its users
       yield* query(
         'usersQuery',
         {
           params: pagination,
           identifier: ({ page, pageSize }) => `${page}-${pageSize}`,
           loader: function* ({ params }) {
-            return yield* api.getDataList(params);
+            return yield* (yield* ApiService()).getDataList(params);
           },
         },
         insertQueryPipe(
@@ -69,15 +68,7 @@ const QpListWithPagination = craftComponent('QpListWithPagination', () =>
       StatusComponent({
         status: QpListWithPaginationView.usersQuery.currentPageStatus,
       }),
-    ]).pipe(
-      pendingNode({
-        fallback: () =>
-          heading(
-            { class: example.title },
-            'Route QueryParams pagination: Loading…',
-          ),
-      }),
-    ),
+    ]),
     table(
       { class: example.table },
       tbody(
