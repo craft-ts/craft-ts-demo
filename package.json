@@ -14,13 +14,13 @@
     "lint:check": "eslint ."
   },
   "dependencies": {
-    "@craft-ts/component": "0.15.0",
-    "@craft-ts/core": "0.15.0",
-    "@craft-ts/dev-tools": "0.15.0",
+    "@craft-ts/component": "0.16.0",
+    "@craft-ts/core": "0.16.0",
+    "@craft-ts/dev-tools": "0.16.0",
     "rxjs": "~7.8.0",
-    "@craft-ts/i18n": "0.15.0",
-    "@craft-ts/style": "0.15.0",
-    "@craft-ts/ui": "0.15.0",
+    "@craft-ts/i18n": "0.16.0",
+    "@craft-ts/style": "0.16.0",
+    "@craft-ts/ui": "0.16.0",
     "@craft-ts/ai": "0.13.0",
     "@craft-ts/stream": "0.13.0"
   },
@@ -32,6 +32,6 @@
     "typescript": "6.0.3",
     "vite": "^8.2.2",
     "vitest": "^4.1.11",
-    "@craft-ts/style-testing": "0.15.0"
+    "@craft-ts/style-testing": "0.16.0"
   }
 }
