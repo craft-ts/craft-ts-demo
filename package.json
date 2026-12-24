@@ -10,28 +10,26 @@
     "build": "tsc -p tsconfig.app.json --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "eslint . --fix",
-    "lint:check": "eslint ."
+    "lint": "oxlint . --fix",
+    "lint:check": "oxlint ."
   },
   "dependencies": {
-    "@craft-ts/component": "0.17.0",
-    "@craft-ts/core": "0.17.0",
-    "@craft-ts/dev-tools": "0.17.0",
+    "@craft-ts/component": "0.18.0",
+    "@craft-ts/core": "0.18.0",
+    "@craft-ts/dev-tools": "0.18.0",
     "rxjs": "~7.8.0",
-    "@craft-ts/i18n": "0.17.0",
-    "@craft-ts/style": "0.17.0",
-    "@craft-ts/ui": "0.17.0",
+    "@craft-ts/i18n": "0.18.0",
+    "@craft-ts/style": "0.18.0",
+    "@craft-ts/ui": "0.18.0",
     "@craft-ts/ai": "0.13.0",
     "@craft-ts/stream": "0.13.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.8.0",
-    "eslint": "^9.8.0",
     "jsdom": "^27.1.0",
-    "typescript-eslint": "^8.67.0",
     "typescript": "6.0.3",
     "vite": "^8.2.2",
     "vitest": "^4.1.11",
-    "@craft-ts/style-testing": "0.17.0"
+    "@craft-ts/style-testing": "0.18.0",
+    "oxlint": "1.99.0"
   }
 }

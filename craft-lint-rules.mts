@@ -1,4 +1,4 @@
-import craftRules from '../../libs/dev-tools/src/eslint-rules/index.cjs';
+import craftRules from '@craft-ts/dev-tools/oxlint-rules';
 
 export const craftDemoRules = {
   ...craftRules.configs.recommended.rules,

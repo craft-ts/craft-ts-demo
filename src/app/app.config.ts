@@ -68,7 +68,7 @@ const developmentProviders = import.meta.env.DEV
       // Disabled in the target demo: do not send logs to the local log server.
       // provideLogForwarding(),
       // provideDemoTracing(), // Used to track everything
-      // eslint-disable-next-line craft-ts/prefer-browser-boundaries
+      // oxlint-disable-next-line craft-ts/prefer-browser-boundaries
       provideTakeAppSnapshot((data) => console.warn('App snapshot:', data)),
       provideSendContextEventEnricher((event) => ({
         ...event,
