@@ -21,8 +21,8 @@
     "@craft-ts/i18n": "0.20.0",
     "@craft-ts/style": "0.20.0",
     "@craft-ts/ui": "0.20.0",
-    "@craft-ts/ai": "0.13.0",
-    "@craft-ts/stream": "0.13.0"
+    "@craft-ts/ai": "0.20.0",
+    "@craft-ts/stream": "0.20.0"
   },
   "devDependencies": {
     "jsdom": "^27.1.0",
