@@ -14,22 +14,22 @@
     "lint:check": "oxlint ."
   },
   "dependencies": {
-    "@craft-ts/component": "0.20.0",
-    "@craft-ts/core": "0.20.0",
-    "@craft-ts/dev-tools": "0.20.0",
+    "@craft-ts/component": "0.21.0",
+    "@craft-ts/core": "0.21.0",
+    "@craft-ts/dev-tools": "0.21.0",
     "rxjs": "~7.8.0",
-    "@craft-ts/i18n": "0.20.0",
-    "@craft-ts/style": "0.20.0",
-    "@craft-ts/ui": "0.20.0",
-    "@craft-ts/ai": "0.20.0",
-    "@craft-ts/stream": "0.20.0"
+    "@craft-ts/i18n": "0.21.0",
+    "@craft-ts/style": "0.21.0",
+    "@craft-ts/ui": "0.21.0",
+    "@craft-ts/ai": "0.21.0",
+    "@craft-ts/stream": "0.21.0"
   },
   "devDependencies": {
     "jsdom": "^27.1.0",
     "typescript": "6.0.3",
     "vite": "^8.2.2",
     "vitest": "^4.1.11",
-    "@craft-ts/style-testing": "0.20.0",
+    "@craft-ts/style-testing": "0.21.0",
     "oxlint": "1.99.0"
   }
 }
