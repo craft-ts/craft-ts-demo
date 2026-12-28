@@ -51,8 +51,8 @@ type _MissingTranslationProviderIsReported = Expect<
       'the i18n demo without its local providers'
     >,
     [
-      'The ClientCurrency service is not provided in the i18n demo without its local providers',
-      'The ClientUnits service is not provided in the i18n demo without its local providers',
+      'Missing provider for the ClientCurrency service in the i18n demo without its local providers. Fix: withProviders(() => [provideClientCurrency()])',
+      'Missing provider for the ClientUnits service in the i18n demo without its local providers. Fix: withProviders(() => [provideClientUnits()])',
     ]
   >
 >;
@@ -75,8 +75,8 @@ type _MissingProviderIsReportedFromAnAttribute = Expect<
       'an attribute binding'
     >,
     [
-      'The ClientCurrency service is not provided in an attribute binding',
-      'The ClientUnits service is not provided in an attribute binding',
+      'Missing provider for the ClientCurrency service in an attribute binding. Fix: withProviders(() => [provideClientCurrency()])',
+      'Missing provider for the ClientUnits service in an attribute binding. Fix: withProviders(() => [provideClientUnits()])',
     ]
   >
 >;
@@ -128,6 +128,12 @@ describe('TypeSafeI18nDemo', () => {
     expect(host.textContent).toContain('1,5 article est dans la commande.');
     expect(host.textContent).toContain('Payée');
     expect(document.documentElement.lang).toBe('fr-FR');
+
+    const cart = () => host.querySelector('#i18n-cart')?.textContent;
+    expect(cart()).toBe('Votre panier contient 1 article.');
+    host.querySelector<HTMLButtonElement>('#i18n-add')?.click();
+    CraftTestBed.tick();
+    expect(cart()).toBe('Votre panier contient 2 articles.');
 
     const client = host.querySelector<HTMLSelectElement>('#i18n-client');
     expect(client).not.toBeNull();
